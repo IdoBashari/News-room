@@ -1,0 +1,324 @@
+{
+  "name": "Designer",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9df58f8e-d53d-416a-bb31-585865dbfafb",
+      "name": "Execute Sub-workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1392,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get input from Supervisor\nconst title = $input.item.json.title || '';\nconst excerpt = $input.item.json.excerpt || '';\nconst content = $input.item.json.content || '';\nconst category = $input.item.json.category || '';\nconst keywords = $input.item.json.keywords || [];\n\n// 1. Extract locations using Regex\nconst knownLocations = [\n  \"Brookline\",\n  \"Coolidge Corner\",\n  \"Brookline Village\",\n  \"Washington Square\",\n  \"Chestnut Hill\",\n  \"Pill Hill\",\n  \"Emerald Necklace\",\n  \"Larz Anderson Park\",\n  \"Brookline Reservoir\"\n];\n\nconst fullText = `${title} ${excerpt} ${content}`.toLowerCase();\nconst foundLocations = knownLocations.filter(loc => \n  fullText.includes(loc.toLowerCase())\n);\n\n// Ensure at least \"Brookline\" is included\nif (!foundLocations.includes(\"Brookline\")) {\n  foundLocations.unshift(\"Brookline\");\n}\n\n// 2. Extract themes from keywords\nconst themesFromKeywords = keywords.slice(0, 5);\n\n// 3. Extract themes from H2 headers\nconst h2Regex = /<h2[^>]*>([^<]+)<\\/h2>/gi;\nconst h2Matches = [];\nlet match;\nwhile ((match = h2Regex.exec(content)) !== null) {\n  h2Matches.push(match[1].trim());\n}\n\n// Combine themes (keywords + H2 headers)\nconst allThemes = [...themesFromKeywords, ...h2Matches];\nconst uniqueThemes = [...new Set(allThemes)].slice(0, 5);\n\n// 4. Map category to tone\nconst toneMap = {\n  \"Brookline Real Estate News\": \"professional_market\",\n  \"Buyer & Seller Guides\": \"helpful_inviting\",\n  \"Development & Construction\": \"progressive_modern\",\n  \"Landlord & Tenant Guides\": \"professional_balanced\",\n  \"Legislation & Policy\": \"serious_authoritative\",\n  \"Lifestyle & Community\": \"warm_friendly\",\n  \"Market Updates\": \"professional_data_driven\",\n  \"Relocation & Moving\": \"welcoming_optimistic\",\n  \"Schools & Education\": \"nurturing_safe\"\n};\n\nconst tone = toneMap[category] || \"professional_neutral\";\n\nreturn {\n  title: title,\n  excerpt: excerpt,\n  content: content,\n  category: category,\n  keywords: keywords,\n  locations: foundLocations,\n  themes: uniqueThemes,\n  tone: tone\n};"
+      },
+      "id": "5e446e42-0c3c-435e-848f-d9d7b7bc7ab9",
+      "name": "Analyze Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get scene description from Gemini TEXT (Describe Scene node)\nconst sceneDescription = $('Describe Scene').item.json.content.parts[0].text || '';\n\n// Get metadata from Analyze Content (for tracking)\nconst category = $('Analyze Content').item.json.category;\nconst locations = $('Analyze Content').item.json.locations || [\"Brookline\"];\nconst tone = $('Analyze Content').item.json.tone;\n\n// Build the final prompt for Gemini IMAGE\n// Following Google best practices: narrative description + photography instructions\nconst prompt = `A photorealistic wide-angle photograph of ${sceneDescription}\n\nThe scene is set in Brookline, Massachusetts. Captured with a 24-35mm lens at eye level, bright natural daylight, professional composition.\n\nStyle: High-end architectural and real estate photography, sharp focus, balanced exposure.\nNo text, typography, or words in the image.`;\n\nreturn {\n  prompt: prompt,\n  category: category,\n  locations: locations,\n  tone: tone,\n  scene_description: sceneDescription\n};"
+      },
+      "id": "51bb9a4f-df05-4a98-96ee-46522dff32c0",
+      "name": "Build Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -624,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gemini successfully generated image\n// Binary data is automatically handled by n8n in the Binary tab\n// We just need to add metadata and cost\n\n// Fixed cost for Gemini image generation\nconst TOKENS_PER_IMAGE = 1290;\nconst COST_PER_1M_TOKENS = 30;\nconst cost = (TOKENS_PER_IMAGE / 1000000) * COST_PER_1M_TOKENS;\n\n// Get data from previous nodes\nconst promptUsed = $('Build Prompt').item.json.prompt;\nconst category = $('Build Prompt').item.json.category;\nconst locations = $('Build Prompt').item.json.locations;\nconst styleApplied = $('Build Prompt').item.json.style_applied;\n\n// Get base64 image data from Extract from File node\nconst imageBase64 = $('Extract from File').item.json.data;\nconst imageMimeType = \"image/jpeg\";\n\nreturn {\n  success: true,\n  cost: parseFloat(cost.toFixed(6)),\n  prompt_used: promptUsed,\n  category: category,\n  locations: locations,\n  style_applied: styleApplied,\n  metadata: {\n    size: \"1200x800\",\n    model: \"gemini-2.5-flash-image-preview\",\n    mimeType: \"image/jpeg\",\n    tokens_used: TOKENS_PER_IMAGE\n  },\n  imageBase64: imageBase64,\n  imageMimeType: imageMimeType\n};"
+      },
+      "id": "ee83486e-b6fe-47d0-9c7a-83e0c429bdb2",
+      "name": "Prepare Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success }}",
+              "value2": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "33495314-6b5a-46cf-b923-f38d7da2b319",
+      "name": "IF: Check Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        400,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build error response\nconst error = $input.item.json.error || 'Image generation failed: Unknown error';\n\nreturn {\n  success: false,\n  error: error,\n  cost: 0,\n  metadata: {}\n};"
+      },
+      "id": "2b58aec4-3fa0-4325-b80d-eb949a1479df",
+      "name": "Build Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-image",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-image (Nano Banana)"
+        },
+        "prompt": "={{ $json.prompt }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        112
+      ],
+      "id": "7c89bb1d-5194-4b1f-8023-987b4ceecffa",
+      "name": "Generate an image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eOjy0uB6bdObJ8gC",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -32,
+        112
+      ],
+      "id": "164bb4e7-eee0-4862-944d-5b2477913260",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a visual scene descriptor for a real estate photography AI.\n\nBased on this article, describe a single photorealistic scene that represents the main subject.\n\nArticle title: {{ $json.title }}\nArticle summary: {{ $json.excerpt }}\nKeywords: {{ $json.keywords }}\nLocation: Brookline, Massachusetts\n\nWrite ONLY a scene description in 2-3 sentences. Describe what we SEE - the building, street, people, atmosphere. Do not include photography instructions or technical terms.\n\nExample output:\n\"A stately brick public library building with large arched windows, surrounded by mature oak trees. Families with children walk up the front steps on a sunny autumn morning.\""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        112
+      ],
+      "id": "d99eb3ca-dd17-427f-a067-4ce4860b9931",
+      "name": "Describe Scene",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eOjy0uB6bdObJ8gC",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "multiStep",
+        "operations": {
+          "operations": [
+            {
+              "operation": "resize",
+              "width": 1200,
+              "height": 800
+            }
+          ]
+        },
+        "options": {
+          "format": "jpeg",
+          "quality": 85
+        }
+      },
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        112
+      ],
+      "id": "f21d9aec-a68c-4d23-bc1c-2d396e09ce4c",
+      "name": "Convert to JPEG"
+    }
+  ],
+  "pinData": {
+    "Execute Sub-workflow Trigger": [
+      {
+        "json": {
+          "title": "Library Board Preparing to Hire New Director",
+          "excerpt": "The Public Library of Brookline is seeking a new director to lead the institution into its next chapter.",
+          "content": "<p>The library board announced today that they are searching for a new director.</p>",
+          "category": "Lifestyle & Community",
+          "keywords": [
+            "library",
+            "director",
+            "brookline",
+            "public library"
+          ]
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Execute Sub-workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Analyze Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Content": {
+      "main": [
+        [
+          {
+            "node": "Describe Scene",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Response": {
+      "main": [
+        [
+          {
+            "node": "IF: Check Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Check Success": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Build Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response": {
+      "main": [
+        []
+      ]
+    },
+    "Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image": {
+      "main": [
+        [
+          {
+            "node": "Convert to JPEG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Prepare Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe Scene": {
+      "main": [
+        [
+          {
+            "node": "Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to JPEG": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cf9131b0-63b7-47d5-8c6a-11b445e7df53",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e290a661f97756d3cd995b8b6f9acc023a94d84c8575abe2f26d155343b03416"
+  },
+  "id": "AFpFp7PQw3roMxah",
+  "tags": []
+}

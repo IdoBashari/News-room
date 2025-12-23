@@ -1,0 +1,285 @@
+{
+  "name": "Editor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9562cdf5-9ac3-4926-8335-e842896a0300",
+      "name": "Execute Sub-workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1744,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================\n// BUILD ARTICLE ANALYSIS\n// Prepare data for checking\n// ==========================================\n\n// Get input\nconst title = $input.item.json.title;\nconst excerpt = $input.item.json.excerpt;\nconst content = $input.item.json.content;\nconst category = $input.item.json.category;\nconst keywords = $input.item.json.keywords;\nconst topic = $input.item.json.topic || '';\nconst draftNumber = $input.item.json.draftNumber || 1;\n\n// Validate category first (binary check)\nconst validCategories = [\n  \"Brookline Real Estate News\",\n  \"Buyer & Seller Guides\",\n  \"Development & Construction\",\n  \"Landlord & Tenant Guides\",\n  \"Legislation & Policy\",\n  \"Lifestyle & Community\",\n  \"Market Updates\",\n  \"Relocation & Moving\",\n  \"Schools & Education\"\n];\n\nif (!validCategories.includes(category)) {\n  return {\n    json: {\n      approved: false,\n      score: 0,\n      breakdown: { seo: 0, structure: 0, quality: 0, required: 0 },\n      feedback: JSON.stringify({\n        error: true,\n        message: `Invalid category: \"${category}\". Must be one of: ${validCategories.join(', ')}`\n      }),\n      issues: [],\n      cost: 0,\n      tokens: { input: 0, output: 0, total: 0 },\n      error: true\n    }\n  };\n}\n\n// Parse HTML structure\nconst h2Count = (content.match(/<h2[^>]*>/gi) || []).length;\nconst h3Count = (content.match(/<h3[^>]*>/gi) || []).length;\nconst strongCount = (content.match(/<strong[^>]*>/gi) || []).length;\n\n// Clean HTML to plain text\nconst plainText = content\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst wordCount = plainText.split(' ').filter(w => w.length > 0).length;\n\n// Get first 150 words\nconst words = plainText.split(' ').filter(w => w.length > 0);\nconst first150Words = words.slice(0, 150).join(' ');\n\n// Split to paragraphs\nconst paragraphs = content\n  .split(/<\\/p>/i)\n  .filter(p => p.trim().length > 0);\n\n// AI Clichés list\nconst aiCliches = [\n  'delve', 'delve into', 'dive in', 'dive deep',\n  'furthermore', 'moreover', 'indeed', 'however',\n  'firstly', 'secondly', 'lastly', 'in conclusion',\n  'cutting-edge', 'bleeding edge', 'state-of-the-art',\n  'revolutionary', 'revolutionize', 'game-changer',\n  'paradigm shift', 'synergy', 'leverage',\n  'seamlessly', 'holistic', 'robust',\n  'in today\\'s fast-paced world', 'in today\\'s world',\n  'in this day and age', 'at the end of the day',\n  'it is important to note', 'it is worth noting',\n  'needless to say', 'goes without saying',\n  'crucial', 'imperative', 'paramount',\n  'comprehensive', 'innovative', 'transformative',\n  'unparalleled', 'unprecedented', 'optimal',\n  'facilitate', 'utilize', 'implement',\n  'realm', 'landscape', 'arena', 'sphere',\n  'testament', 'testament to',\n  'in summary', 'to sum up', 'in essence',\n  'ultimately', 'at the forefront',\n  'unlock the potential', 'push the envelope',\n  'out-of-the-box thinking', 'win-win situation',\n  'customer-centric', 'agile mindset'\n];\n\nreturn {\n  json: {\n    // Original data\n    title,\n    excerpt,\n    content,\n    category,\n    keywords,\n    topic,\n    draftNumber,\n    \n    // Analyzed data\n    structure: {\n      h2Count,\n      h3Count,\n      strongCount,\n      wordCount,\n      paragraphCount: paragraphs.length\n    },\n    \n    // For checks\n    plainText,\n    first150Words,\n    paragraphs,\n    validCategories,\n    aiCliches\n  }\n};"
+      },
+      "id": "697788f2-b9de-4eee-b387-c33d365edf66",
+      "name": "Build Article Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1472,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================\n// RUN 18 QUALITY CHECKS (Basic checks)\n// Checks 1-10, 16-18 (no AI needed)\n// ==========================================\n\nconst data = $input.item.json;\nconst results = {\n  seo: {},\n  structure: {},\n  quality: {},\n  required: {}\n};\n\n// ====================================\n// CATEGORY 1: SEO (35 points)\n// ====================================\n\n// CHECK 1: Title contains keyword (8 points)\nresults.seo.titleKeyword = {\n  name: \"Title contains keyword\",\n  maxPoints: 8,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst titleLower = data.title.toLowerCase();\nconst hasKeywordInTitle = data.keywords.some(kw => \n  titleLower.includes(kw.toLowerCase())\n);\n\nif (hasKeywordInTitle) {\n  results.seo.titleKeyword.points = 8;\n  results.seo.titleKeyword.passed = true;\n} else {\n  results.seo.titleKeyword.issue = {\n    priority: \"high\",\n    currentState: data.title,\n    problem: \"No keywords found in title\",\n    fix: `Add one of these keywords to title: ${data.keywords.slice(0, 3).join(', ')}`,\n    example: `\"${data.keywords[0]}: ${data.title}\"`\n  };\n}\n\n// CHECK 2: Keywords in first 150 words (8 points)\nresults.seo.keywordsFirst150 = {\n  name: \"Keywords in first 150 words\",\n  maxPoints: 8,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst first150Lower = data.first150Words.toLowerCase();\nconst keywordCountFirst150 = data.keywords.filter(kw =>\n  first150Lower.includes(kw.toLowerCase())\n).length;\n\nif (keywordCountFirst150 >= 2) {\n  results.seo.keywordsFirst150.points = 8;\n  results.seo.keywordsFirst150.passed = true;\n} else if (keywordCountFirst150 === 1) {\n  results.seo.keywordsFirst150.points = 4;\n  results.seo.keywordsFirst150.issue = {\n    priority: \"high\",\n    currentState: `Found ${keywordCountFirst150} keyword in first 150 words`,\n    problem: \"Only 1 keyword in first 150 words (need 2+)\",\n    fix: \"Add 1-2 more keywords naturally in the introduction\",\n    example: \"Mention specific location (Brookline, Coolidge Corner) and topic keywords\"\n  };\n} else {\n  results.seo.keywordsFirst150.issue = {\n    priority: \"high\",\n    currentState: \"No keywords in first 150 words\",\n    problem: \"Missing keywords in introduction\",\n    fix: \"Rewrite introduction to include 2-3 primary keywords\",\n    example: \"Start with location and main topic keywords\"\n  };\n}\n\n// CHECK 3: Keywords in H2 headers (8 points)\nresults.seo.keywordsInH2 = {\n  name: \"Keywords in H2 headers\",\n  maxPoints: 8,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst h2Matches = data.content.match(/<h2[^>]*>(.*?)<\\/h2>/gi) || [];\nconst h2Texts = h2Matches.map(h2 => \n  h2.replace(/<[^>]+>/g, '').toLowerCase()\n);\n\nconst h2WithKeywords = h2Texts.filter(h2Text =>\n  data.keywords.some(kw => h2Text.includes(kw.toLowerCase()))\n).length;\n\nif (h2WithKeywords >= 1) {\n  results.seo.keywordsInH2.points = 8;\n  results.seo.keywordsInH2.passed = true;\n} else {\n  results.seo.keywordsInH2.issue = {\n    priority: \"high\",\n    currentState: h2Texts.length > 0 ? `Current H2s: ${h2Texts.join(', ')}` : \"No H2 headers found\",\n    problem: \"No keywords in H2 headers\",\n    fix: \"Add keywords to at least 1 H2 header\",\n    example: `\"${data.keywords[0]}: Understanding the Changes\"`\n  };\n}\n\n// CHECK 4: Keyword density 1-2% (6 points)\nresults.seo.keywordDensity = {\n  name: \"Keyword density 1-2%\",\n  maxPoints: 6,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst textLower = data.plainText.toLowerCase();\nconst totalKeywordCount = data.keywords.reduce((count, kw) => {\n  const regex = new RegExp(kw.toLowerCase().replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'g');\n  const matches = textLower.match(regex);\n  return count + (matches ? matches.length : 0);\n}, 0);\n\nconst density = (totalKeywordCount / data.structure.wordCount) * 100;\n\nif (density >= 1 && density <= 2) {\n  results.seo.keywordDensity.points = 6;\n  results.seo.keywordDensity.passed = true;\n} else if (density > 2) {\n  results.seo.keywordDensity.points = 3;\n  results.seo.keywordDensity.issue = {\n    priority: \"medium\",\n    currentState: `Current density: ${density.toFixed(1)}%`,\n    problem: `Keyword density too high: ${density.toFixed(1)}% (should be 1-2%)`,\n    fix: `Remove ~${Math.ceil(totalKeywordCount * 0.3)} keyword mentions to reach 2% density`,\n    example: \"Replace some keyword repetitions with pronouns or variations\"\n  };\n} else {\n  results.seo.keywordDensity.points = 3;\n  results.seo.keywordDensity.issue = {\n    priority: \"medium\",\n    currentState: `Current density: ${density.toFixed(1)}%`,\n    problem: `Keyword density too low: ${density.toFixed(1)}% (should be 1-2%)`,\n    fix: `Add ~${Math.ceil(data.structure.wordCount * 0.015 - totalKeywordCount)} more keyword mentions`,\n    example: \"Work keywords naturally into existing paragraphs\"\n  };\n}\n\n// CHECK 5: Excerpt 150-160 chars (5 points)\nresults.seo.excerptLength = {\n  name: \"Excerpt length 150-160 chars\",\n  maxPoints: 5,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst excerptLength = data.excerpt.length;\n\nif (excerptLength >= 150 && excerptLength <= 160) {\n  results.seo.excerptLength.points = 5;\n  results.seo.excerptLength.passed = true;\n} else if (excerptLength >= 147 && excerptLength <= 163) {\n  results.seo.excerptLength.points = 4;\n  results.seo.excerptLength.issue = {\n    priority: \"low\",\n    currentState: `${excerptLength} characters`,\n    problem: `Excerpt length ${excerptLength} chars (target: 150-160)`,\n    fix: excerptLength < 150 ? \"Add a few more words\" : \"Remove a few words\",\n    example: data.excerpt\n  };\n} else {\n  results.seo.excerptLength.issue = {\n    priority: \"medium\",\n    currentState: `${excerptLength} characters`,\n    problem: `Excerpt length ${excerptLength} chars (should be 150-160, STRICT!)`,\n    fix: excerptLength < 150 ? \n      `Add ${150 - excerptLength} characters` : \n      `Remove ${excerptLength - 160} characters`,\n    example: data.excerpt\n  };\n}\n\n// ====================================\n// CATEGORY 2: STRUCTURE (25 points)\n// ====================================\n\n// CHECK 6: Word count 400-600 (7 points)\nresults.structure.wordCount = {\n  name: \"Word count 400-600\",\n  maxPoints: 7,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nif (data.structure.wordCount >= 400 && data.structure.wordCount <= 600) {\n  results.structure.wordCount.points = 7;\n  results.structure.wordCount.passed = true;\n} else if (data.structure.wordCount >= 380 && data.structure.wordCount <= 620) {\n  results.structure.wordCount.points = 5;\n  results.structure.wordCount.issue = {\n    priority: \"low\",\n    currentState: `${data.structure.wordCount} words`,\n    problem: `Word count ${data.structure.wordCount} (target: 400-600)`,\n    fix: data.structure.wordCount < 400 ? \n      `Add ~${400 - data.structure.wordCount} words` :\n      `Remove ~${data.structure.wordCount - 600} words`\n  };\n} else {\n  results.structure.wordCount.issue = {\n    priority: \"high\",\n    currentState: `${data.structure.wordCount} words`,\n    problem: `Word count ${data.structure.wordCount} (should be 400-600)`,\n    fix: data.structure.wordCount < 400 ?\n      `Add ~${400 - data.structure.wordCount} words with more details` :\n      `Remove ~${data.structure.wordCount - 600} words, keep it focused`,\n    example: \"Expand key points with specific data and examples\"\n  };\n}\n\n// CHECK 7: H2 sections 2-4 (6 points)\nresults.structure.h2Count = {\n  name: \"H2 sections 2-4\",\n  maxPoints: 6,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nif (data.structure.h2Count >= 2 && data.structure.h2Count <= 4) {\n  results.structure.h2Count.points = 6;\n  results.structure.h2Count.passed = true;\n} else {\n  results.structure.h2Count.issue = {\n    priority: \"high\",\n    currentState: `${data.structure.h2Count} H2 sections`,\n    problem: `Found ${data.structure.h2Count} H2 sections (should be 2-4)`,\n    fix: data.structure.h2Count < 2 ?\n      \"Add more H2 sections to break up content\" :\n      \"Combine some sections, use H3 for subsections\",\n    example: \"Structure: Introduction (H2) → Details (H2) → Implications (H2)\"\n  };\n}\n\n// CHECK 8: H3 subsections 2+ (5 points)\nresults.structure.h3Count = {\n  name: \"H3 subsections 2+\",\n  maxPoints: 5,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nif (data.structure.h3Count >= 2) {\n  results.structure.h3Count.points = 5;\n  results.structure.h3Count.passed = true;\n} else {\n  results.structure.h3Count.issue = {\n    priority: \"medium\",\n    currentState: `${data.structure.h3Count} H3 subsections`,\n    problem: `Only ${data.structure.h3Count} H3 subsections (should be 2+)`,\n    fix: \"Add H3 subsections under main H2 sections\",\n    example: \"Under each H2, add 1-2 H3 subsections for sub-topics\"\n  };\n}\n\n// CHECK 9: Proper HTML tags (4 points)\nresults.structure.htmlValid = {\n  name: \"Proper HTML tags\",\n  maxPoints: 4,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst openTags = (data.content.match(/<(h2|h3|p|strong|em|a)[^>]*>/gi) || []).length;\nconst closeTags = (data.content.match(/<\\/(h2|h3|p|strong|em|a)>/gi) || []).length;\n\nif (openTags === closeTags) {\n  results.structure.htmlValid.points = 4;\n  results.structure.htmlValid.passed = true;\n} else {\n  results.structure.htmlValid.issue = {\n    priority: \"high\",\n    currentState: `${openTags} opening tags vs ${closeTags} closing tags`,\n    problem: `Mismatched HTML tags: ${openTags} opening vs ${closeTags} closing`,\n    fix: \"Fix HTML structure - ensure all tags are properly closed\",\n    example: \"Every <h2> needs </h2>, every <p> needs </p>\"\n  };\n}\n\n// CHECK 10: Paragraph length (3 points)\nresults.structure.paragraphLength = {\n  name: \"Paragraph length 3-5 lines\",\n  maxPoints: 3,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst longParagraphs = data.paragraphs.filter(p => {\n  const pText = p.replace(/<[^>]+>/g, '').trim();\n  const estimatedLines = Math.ceil(pText.length / 80);\n  return estimatedLines > 6;\n}).length;\n\nif (longParagraphs === 0) {\n  results.structure.paragraphLength.points = 3;\n  results.structure.paragraphLength.passed = true;\n} else {\n  results.structure.paragraphLength.issue = {\n    priority: \"low\",\n    currentState: `${longParagraphs} paragraphs too long`,\n    problem: `${longParagraphs} paragraphs are too long (>6 lines)`,\n    fix: \"Break long paragraphs into 2-3 shorter ones\",\n    example: \"Split after complete thoughts, aim for 3-5 lines per paragraph\"\n  };\n}\n\n// ====================================\n// CATEGORY 4: REQUIRED (15 points)\n// ====================================\n\n// CHECK 16: Source attribution (5 points)\nresults.required.sourceAttribution = {\n  name: \"Source attribution present\",\n  maxPoints: 5,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst hasSource = /originally reported by/i.test(data.content);\n\nif (hasSource) {\n  results.required.sourceAttribution.points = 5;\n  results.required.sourceAttribution.passed = true;\n} else {\n  results.required.sourceAttribution.issue = {\n    priority: \"high\",\n    currentState: \"No source attribution found\",\n    problem: \"Missing source attribution\",\n    fix: \"Add source attribution before CTA\",\n    example: '<p><em>Originally reported by <a href=\"URL\">Source.com</a></em></p>'\n  };\n}\n\n// CHECK 17: CTA at end (5 points)\nresults.required.cta = {\n  name: \"CTA at end\",\n  maxPoints: 5,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nconst hasCTA = /looking to buy in brookline/i.test(data.content);\n\nif (hasCTA) {\n  results.required.cta.points = 5;\n  results.required.cta.passed = true;\n} else {\n  results.required.cta.issue = {\n    priority: \"high\",\n    currentState: \"No CTA found\",\n    problem: \"Missing call-to-action at end\",\n    fix: \"Add CTA at the end of article\",\n    example: '<p><strong>Looking to buy in Brookline?</strong> Contact us today.</p>'\n  };\n}\n\n// CHECK 18: Bold usage (5 points)\nresults.required.boldUsage = {\n  name: \"Bold usage appropriate\",\n  maxPoints: 5,\n  points: 0,\n  passed: false,\n  issue: null\n};\n\nif (data.structure.strongCount >= 5 && data.structure.strongCount <= 15) {\n  results.required.boldUsage.points = 5;\n  results.required.boldUsage.passed = true;\n} else if (data.structure.strongCount < 5) {\n  results.required.boldUsage.issue = {\n    priority: \"medium\",\n    currentState: `${data.structure.strongCount} bold tags`,\n    problem: `Only ${data.structure.strongCount} bold tags (should be 5-15)`,\n    fix: \"Add <strong> tags to important terms: locations, numbers, key terms\",\n    example: \"Bold: Brookline, $1,200, 6% increase, property values\"\n  };\n} else {\n  results.required.boldUsage.issue = {\n    priority: \"low\",\n    currentState: `${data.structure.strongCount} bold tags`,\n    problem: `Too many bold tags: ${data.structure.strongCount} (should be 5-15)`,\n    fix: \"Reduce bold usage, keep only the most important terms\",\n    example: \"Bold only: key locations, main numbers, critical terms\"\n  };\n}\n\n// Return results with all original data\nreturn {\n  json: {\n    ...data,\n    basicChecks: results\n  }\n};"
+      },
+      "id": "c3e99972-77e4-487d-8de9-c841fa730087",
+      "name": "Run Basic Quality Checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1248,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================\n// BUILD AI QUALITY PROMPT\n// Prepare prompt for Claude to check quality aspects\n// ==========================================\n\nconst data = $input.item.json;\n\n// Count Brookline mentions\nconst brooklineCount = (data.plainText.match(/\\bbrookline\\b/gi) || []).length;\n\n// Build system prompt\nconst systemPrompt = `You are a professional content editor reviewing blog posts for a Boston-area real estate company.\n\nYour task is to evaluate 5 quality aspects of the article and return ONLY a JSON object with scores and issues.\n\n**Scoring rules:**\n- For each aspect, provide: points (0 to maxPoints), passed (true/false)\n- If failed: include issue object with: priority, currentState, problem, fix, example\n- Be specific and actionable in your feedback\n- Focus on concrete improvements\n\n**IMPORTANT:** You are evaluating WRITING QUALITY only, not topic selection. Any Brookline news topic can be appropriate if written well with a real estate angle.`;\n\n// Build user prompt\nconst userPrompt = `Review this article:\n\n**Title:** ${data.title}\n\n**Content:** ${data.plainText}\n\n**Topic Context:** ${data.topic}\n\n---\n\n**Evaluate these 5 quality aspects:**\n\n1. **Professional Tone (max 6 points)**\n   - No marketing hype or excessive exclamation marks\n   - Clear, factual language\n   - Writing style is professional and informative\n   - Not promotional or salesy\n   - NOTE: Do NOT judge whether the topic itself is appropriate - ANY Brookline news topic is valid if written professionally. Only evaluate the WRITING QUALITY.\n\n2. **No AI Clichés (max 6 points)**\n   - Check for overused AI phrases: ${data.aiCliches.slice(0, 25).join(', ')}\n   - Deduct 1 point per cliché found (max -6)\n   - Natural, human writing\n\n3. **Factual Accuracy (max 5 points)**\n   - Content should align with the topic context provided\n   - No obviously made-up statistics or facts\n   - Claims should be reasonable and verifiable\n   - NOTE: If dates appear to be in the future, that's okay if they match the source material\n\n4. **Local Focus (max 4 points)**\n   - \"Brookline\" mentioned 3+ times (currently: ${brooklineCount} times)\n   - Strong local emphasis\n   - Specific to Brookline area\n\n5. **Clear & Readable (max 4 points)**\n   - Easy to understand\n   - Good flow between paragraphs\n   - Natural language\n   - Not overly complex\n\n---\n\n**Response format (JSON ONLY, no markdown, no explanation):**\n\n{\n  \"professionalTone\": {\n    \"points\": 0-6,\n    \"passed\": true/false,\n    \"issue\": {\n      \"priority\": \"high/medium/low\",\n      \"currentState\": \"what you observe\",\n      \"problem\": \"what's wrong with the WRITING (not the topic)\",\n      \"fix\": \"how to fix the writing\",\n      \"example\": \"concrete example\"\n    }\n  },\n  \"aiCliches\": {\n    \"points\": 0-6,\n    \"passed\": true/false,\n    \"issue\": {...}\n  },\n  \"factualAccuracy\": {\n    \"points\": 0-5,\n    \"passed\": true/false,\n    \"issue\": {...}\n  },\n  \"localFocus\": {\n    \"points\": 0-4,\n    \"passed\": true/false,\n    \"issue\": {...}\n  },\n  \"clearReadable\": {\n    \"points\": 0-4,\n    \"passed\": true/false,\n    \"issue\": {...}\n  }\n}\n\n**Important:** \n- Omit \"issue\" field if check passed\n- Return ONLY the JSON object\n- Do NOT suggest changing the topic - only suggest improving the writing\n- If you have feedback, make it specific and actionable for improving THIS article`;\n\nreturn {\n  json: {\n    ...data,\n    systemPrompt,\n    userPrompt\n  }\n};"
+      },
+      "id": "7d718745-bad1-4c91-bddb-e7b120d8ef1b",
+      "name": "Build AI Quality Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.systemPrompt }}\n\n{{ $json.userPrompt }}"
+      },
+      "id": "121f4e77-ed86-4c25-a7a1-07bce2430144",
+      "name": "AI Quality Analysis",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        -800,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================\n// MERGE & CALCULATE FINAL SCORE\n// Combine basic + AI checks, calculate total score\n// ==========================================\n\ntry {\n  // Get basic checks from previous node\n  const basicData = $('Run Basic Quality Checks').item.json;\n  const basicChecks = basicData.basicChecks;\n  \n  // Get AI response from LLM Chain\n  const aiResponse = $input.item.json;\n  let aiText = aiResponse.text || aiResponse.output || '';\n  \n  // Clean markdown fences if present\n  aiText = aiText.trim();\n  aiText = aiText.replace(/```json\\n?/g, '');\n  aiText = aiText.replace(/```\\n?/g, '');\n  aiText = aiText.trim();\n  \n  // Parse AI checks\n  let aiChecks;\n  try {\n    aiChecks = JSON.parse(aiText);\n  } catch (parseError) {\n    // If parsing fails, return error\n    return {\n      json: {\n        approved: false,\n        score: 0,\n        breakdown: { seo: 0, structure: 0, quality: 0, required: 0 },\n        feedback: JSON.stringify({\n          error: true,\n          message: `Failed to parse AI response: ${parseError.message}`,\n          rawResponse: aiText\n        }),\n        issues: [],\n        cost: 0.020,\n        tokens: { input: 0, output: 0, total: 0 },\n        error: true\n      }\n    };\n  }\n  \n  // Build complete quality checks object\n  const qualityChecks = {\n    professionalTone: {\n      name: \"Professional tone\",\n      maxPoints: 6,\n      ...aiChecks.professionalTone\n    },\n    aiCliches: {\n      name: \"No AI clichés\",\n      maxPoints: 6,\n      ...aiChecks.aiCliches\n    },\n    factualAccuracy: {\n      name: \"Factual accuracy\",\n      maxPoints: 5,\n      ...aiChecks.factualAccuracy\n    },\n    localFocus: {\n      name: \"Local focus - Brookline 3+ mentions\",\n      maxPoints: 4,\n      ...aiChecks.localFocus\n    },\n    clearReadable: {\n      name: \"Clear & readable\",\n      maxPoints: 4,\n      ...aiChecks.clearReadable\n    }\n  };\n  \n  // Calculate scores per category\n  const seoScore = Object.values(basicChecks.seo).reduce((sum, check) => sum + (check.points || 0), 0);\n  const structureScore = Object.values(basicChecks.structure).reduce((sum, check) => sum + (check.points || 0), 0);\n  const qualityScore = Object.values(qualityChecks).reduce((sum, check) => sum + (check.points || 0), 0);\n  const requiredScore = Object.values(basicChecks.required).reduce((sum, check) => sum + (check.points || 0), 0);\n  \n  const totalScore = seoScore + structureScore + qualityScore + requiredScore;\n  \n  // Collect all issues\n  const allIssues = [];\n  \n  // Add SEO issues\n  Object.entries(basicChecks.seo).forEach(([key, check]) => {\n    if (check.issue) {\n      allIssues.push({\n        category: \"SEO\",\n        check: check.name,\n        points_lost: check.maxPoints - check.points,\n        ...check.issue\n      });\n    }\n  });\n  \n  // Add Structure issues\n  Object.entries(basicChecks.structure).forEach(([key, check]) => {\n    if (check.issue) {\n      allIssues.push({\n        category: \"Structure\",\n        check: check.name,\n        points_lost: check.maxPoints - check.points,\n        ...check.issue\n      });\n    }\n  });\n  \n  // Add Quality issues\n  Object.entries(qualityChecks).forEach(([key, check]) => {\n    if (check.issue) {\n      allIssues.push({\n        category: \"Quality\",\n        check: check.name,\n        points_lost: check.maxPoints - check.points,\n        ...check.issue\n      });\n    }\n  });\n  \n  // Add Required issues\n  Object.entries(basicChecks.required).forEach(([key, check]) => {\n    if (check.issue) {\n      allIssues.push({\n        category: \"Required\",\n        check: check.name,\n        points_lost: check.maxPoints - check.points,\n        ...check.issue\n      });\n    }\n  });\n  \n  // Sort by priority (high > medium > low) then by points_lost\n  const priorityOrder = { high: 3, medium: 2, low: 1 };\n  allIssues.sort((a, b) => {\n    const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];\n    if (priorityDiff !== 0) return priorityDiff;\n    return b.points_lost - a.points_lost;\n  });\n  \n  // Take top 7 issues\n  const topIssues = allIssues.slice(0, 7);\n  \n  // Estimate cost (Claude Sonnet 4.5: input $3/1M, output $15/1M)\n  const estimatedInputTokens = Math.ceil((basicData.plainText.length + 500) / 4);\n  const estimatedOutputTokens = Math.ceil(aiText.length / 4);\n  const cost = (estimatedInputTokens * 0.000003) + (estimatedOutputTokens * 0.000015);\n  \n  return {\n    json: {\n      score: totalScore,\n      approved: totalScore >= 85,\n      breakdown: {\n        seo: seoScore,\n        structure: structureScore,\n        quality: qualityScore,\n        required: requiredScore\n      },\n      allIssues,\n      topIssues,\n      allChecks: {\n        seo: basicChecks.seo,\n        structure: basicChecks.structure,\n        quality: qualityChecks,\n        required: basicChecks.required\n      },\n      cost: parseFloat(cost.toFixed(6)),\n      tokens: {\n        input: estimatedInputTokens,\n        output: estimatedOutputTokens,\n        total: estimatedInputTokens + estimatedOutputTokens\n      },\n      // Keep original data for potential next steps\n      originalData: {\n        title: basicData.title,\n        draftNumber: basicData.draftNumber\n      }\n    }\n  };\n  \n} catch (error) {\n  // Global error handler\n  return {\n    json: {\n      approved: false,\n      score: 0,\n      breakdown: { seo: 0, structure: 0, quality: 0, required: 0 },\n      feedback: JSON.stringify({\n        error: true,\n        message: `Editor workflow error: ${error.message}`,\n        stack: error.stack\n      }),\n      issues: [],\n      cost: 0,\n      tokens: { input: 0, output: 0, total: 0 },\n      error: true\n    }\n  };\n}"
+      },
+      "id": "de68d35e-530a-491a-b340-b855be3e830a",
+      "name": "Merge & Calculate Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "e0775624-2154-4e43-848a-08e024d5f718",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 85,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "df5e4157-cb98-4f4c-8439-75ff7dbd909c",
+      "name": "IF Score >= 85",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================\n// BUILD APPROVAL RESPONSE\n// Article passed! Build simple approval response\n// ==========================================\n\nconst data = $input.item.json;\n\nconst summary = `Approved! Score: ${data.score}/100. Breakdown: SEO ${data.breakdown.seo}/35, Structure ${data.breakdown.structure}/25, Quality ${data.breakdown.quality}/25, Required ${data.breakdown.required}/15.`;\n\nreturn {\n  json: {\n    approved: true,\n    score: data.score,\n    breakdown: data.breakdown,\n    feedback: summary,\n    issues: [],\n    cost: data.cost,\n    tokens: data.tokens\n  }\n};"
+      },
+      "id": "93cfb271-84bf-4fc9-99e9-3389b5ee0ba1",
+      "name": "Build Approval Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==========================================\n// BUILD FEEDBACK JSON\n// Article needs revision - build detailed feedback\n// ==========================================\n\nconst data = $input.item.json;\n\n// Build summary of main issues\nconst mainIssues = data.topIssues.slice(0, 3).map(i => i.check).join(', ');\nconst summary = `Score: ${data.score}/100 (threshold: 85). Main issues: ${mainIssues}. Address these to reach approval.`;\n\n// Build structured feedback JSON\nconst feedbackObj = {\n  score: data.score,\n  threshold: 85,\n  approved: false,\n  breakdown: data.breakdown,\n  issues: data.topIssues,\n  summary: summary\n};\n\nreturn {\n  json: {\n    approved: false,\n    score: data.score,\n    breakdown: data.breakdown,\n    feedback: JSON.stringify(feedbackObj, null, 2),\n    issues: data.topIssues,\n    cost: data.cost,\n    tokens: data.tokens\n  }\n};"
+      },
+      "id": "c0fd2d68-2533-4c18-aaf7-cda52a042ab5",
+      "name": "Build Feedback JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -736,
+        480
+      ],
+      "id": "6ccc4e59-13c5-4502-bddb-93ea343b952a",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "ZwXkAhdjMnh8XvC6",
+          "name": "Anthropic account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute Sub-workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Article Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Article Analysis": {
+      "main": [
+        [
+          {
+            "node": "Run Basic Quality Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Basic Quality Checks": {
+      "main": [
+        [
+          {
+            "node": "Build AI Quality Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Quality Prompt": {
+      "main": [
+        [
+          {
+            "node": "AI Quality Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Quality Analysis": {
+      "main": [
+        [
+          {
+            "node": "Merge & Calculate Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Calculate Score": {
+      "main": [
+        [
+          {
+            "node": "IF Score >= 85",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Score >= 85": {
+      "main": [
+        [
+          {
+            "node": "Build Approval Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Feedback JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Approval Response": {
+      "main": [
+        []
+      ]
+    },
+    "Build Feedback JSON": {
+      "main": [
+        []
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Quality Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2313fa46-fa9e-4850-b95f-9e18ecf37a2f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e290a661f97756d3cd995b8b6f9acc023a94d84c8575abe2f26d155343b03416"
+  },
+  "id": "NWsz1Je3u4OWuDmn",
+  "tags": []
+}

@@ -1,0 +1,224 @@
+{
+  "name": "Writer",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "5aaa1428-91e2-4f72-bf79-aa6ce32d99e7",
+      "name": "Execute Sub-workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        -832,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build Writing Prompt for Claude\n// This creates the complete prompt including system instructions and user request\n\n// Get input from previous node\nconst sourceHeadline = $input.item.json.sourceHeadline;\nconst sourceSummary = $input.item.json.sourceSummary;\nconst goToArticle = $input.item.json.goToArticle;\nconst researchReport = $input.item.json.researchReport;\nconst draftNumber = $input.item.json.draftNumber || 1;\nconst editorFeedback = $input.item.json.editorFeedback || \"\";\n\n// Previous draft data (for revisions)\nconst previousTitle = $input.item.json.previousTitle || \"\";\nconst previousExcerpt = $input.item.json.previousExcerpt || \"\";\nconst previousContent = $input.item.json.previousContent || \"\";\nconst previousCategory = $input.item.json.previousCategory || \"\";\nconst previousKeywords = JSON.stringify($input.item.json.previousKeywords || []);\n\n// Fixed keywords list\nconst fixedKeywords = [\n  \"Brookline real estate\",\n  \"Brookline MA homes for sale\",\n  \"Brookline condos\",\n  \"Coolidge Corner real estate\",\n  \"Brookline public schools\",\n  \"Brookline property tax\",\n  \"Brookline market update\",\n  \"living in Brookline MA\",\n  \"Brookline neighborhoods\",\n  \"Brookline realtor\"\n];\n\n// Categories list\nconst categories = [\n  \"Brookline Real Estate News\",\n  \"Buyer & Seller Guides\",\n  \"Development & Construction\",\n  \"Landlord & Tenant Guides\",\n  \"Legislation & Policy\",\n  \"Lifestyle & Community\",\n  \"Market Updates\",\n  \"Relocation & Moving\",\n  \"Schools & Education\"\n];\n\nlet systemPrompt = \"\";\nlet userPrompt = \"\";\n\nif (draftNumber === 1) {\n  // First draft - full instructions\n  systemPrompt = `You are an expert real estate content writer for Brookline, Massachusetts.\n\nWrite professional, SEO-optimized blog articles with:\n- 400-600 words\n- 8-12 bold tags (<strong>) for key terms\n- 1-2% keyword density\n- 150-160 character excerpt\n- 2-4 H2 sections with H3 subsections\n- Professional tone, no AI clichés\n\nFind a real estate angle for any Brookline topic. Never invent facts.`;\n\n  userPrompt = `Write a blog article based on this research.\n\n<source>\nTitle: ${sourceHeadline}\nSummary: ${sourceSummary}\nURL: ${goToArticle}\n</source>\n\n<research>\n${researchReport}\n</research>\n\n<requirements>\n1. **Title:** 50-70 chars with primary keyword (plain text, no HTML)\n\n2. **Excerpt:** 150-160 chars exactly (plain text, no HTML)\n\n3. **Content (HTML):** 400-600 words with this structure:\n   <h2>Main Topic 1</h2>\n   <p><strong>Key term</strong> explanation and details...</p>\n   <p>Supporting information...</p>\n   \n   <h3>Subtopic 1.1</h3>\n   <p>Specific information...</p>\n   \n   <h2>Main Topic 2</h2>\n   <p>Next major section...</p>\n   \n   <p><em>Originally reported by <a href=\"${goToArticle}\">Brookline.news</a></em></p>\n   <p><strong>Looking to buy in Brookline?</strong> Contact us today.</p>\n\n4. **Category:** Choose from: ${categories.join(\", \")}\n\n5. **Keywords:** 5-7 total (mix of custom + from: ${fixedKeywords.slice(0,5).join(\", \")})\n</requirements>\n\n<output_format>\nReturn ONLY valid JSON (no markdown, no backticks):\n{\n  \"title\": \"Your Article Title Here\",\n  \"excerpt\": \"Your 150-160 character excerpt here\",\n  \"content\": \"<h2>First Section</h2><p><strong>Key term</strong> content here...</p><h3>Subsection</h3><p>More content...</p><h2>Second Section</h2><p>More content...</p><p><em>Originally reported by <a href=\\\\\"URL\\\\\">Brookline.news</a></em></p><p><strong>Looking to buy in Brookline?</strong> Contact us today.</p>\",\n  \"category\": \"Selected Category\",\n  \"keywords\": [\"keyword1\", \"keyword2\", \"keyword3\", \"keyword4\", \"keyword5\"]\n}\n</output_format>`;\n\n} else {\n  // Revision draft - parse and format editor feedback\n  let feedbackText = \"\";\n  let currentScore = 0;\n  \n  try {\n    const feedback = JSON.parse(editorFeedback);\n    currentScore = feedback.score || 0;\n    \n    if (feedback.issues && feedback.issues.length > 0) {\n      feedbackText = feedback.issues.map((issue, i) => {\n        return `${i + 1}. **${issue.check}** (${issue.priority} priority, -${issue.points_lost} points)\n   Current: ${issue.currentState}\n   Problem: ${issue.problem}\n   Fix: ${issue.fix}`;\n      }).join('\\n\\n');\n    }\n  } catch (e) {\n    feedbackText = editorFeedback;\n  }\n\n  systemPrompt = `You are editing an article. Current score: ${currentScore}/100 (need 85 to pass).\n\nYOUR JOB: Make surgical fixes. Change ONLY what's broken. Keep everything else identical.\n\nTARGET RANGES:\n- Bold tags: 8-12 (if you have 26, remove ~15, keeping 11)\n- Keyword density: 1-2% (if 2.6%, remove 3-4 mentions; if 0.3%, add 4-5 mentions)\n- Word count: 400-600\n- Excerpt: 150-160 chars\n\nCRITICAL: Do not rewrite from scratch. Copy good paragraphs word-for-word. Only edit what's specifically mentioned in the feedback.`;\n\n  userPrompt = `<issues_to_fix>\n${feedbackText}\n</issues_to_fix>\n\n<previous_draft>\nTitle: ${previousTitle}\n\nExcerpt: ${previousExcerpt}\n\nCategory: ${previousCategory}\n\nKeywords: ${previousKeywords}\n\nContent:\n${previousContent}\n</previous_draft>\n\n<source_for_facts>\n${sourceHeadline}\n${goToArticle}\n</source_for_facts>\n\n<task>\nFix ONLY the issues listed above. For each issue:\n1. Find the specific problem in your draft\n2. Make the minimum change to fix it\n3. Stay in the middle of the target range\n\nDo NOT touch paragraphs that weren't mentioned in feedback.\n</task>\n\n<output_format>\nReturn ONLY valid JSON (no markdown, no backticks):\n{\n  \"title\": \"Your revised title\",\n  \"excerpt\": \"Your 150-160 character excerpt\",\n  \"content\": \"<h2>Section</h2><p>Content with <strong>bold terms</strong>...</p><p><em>Originally reported by <a href=\\\\\"URL\\\\\">Brookline.news</a></em></p><p><strong>Looking to buy in Brookline?</strong> Contact us today.</p>\",\n  \"category\": \"${previousCategory}\",\n  \"keywords\": [\"keyword1\", \"keyword2\", \"keyword3\"]\n}\n</output_format>`;\n}\n\nreturn {\n  systemPrompt: systemPrompt,\n  userPrompt: userPrompt,\n  sourceHeadline: sourceHeadline,\n  goToArticle: goToArticle,\n  draftNumber: draftNumber\n};"
+      },
+      "id": "1892aadf-8e1d-4dfd-9133-7a0b24ec1b90",
+      "name": "Build Writing Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse LLM Chain response (different format than direct API)\nconst response = $input.item.json;\n\n// Check if we have valid response\nif (!response || !response.text) {\n  return {\n    success: false,\n    error: 'Invalid response from LLM Chain',\n    title: '',\n    excerpt: '',\n    content: '',\n    category: '',\n    keywords: [],\n    cost: 0,\n    tokens: {\n      input: 0,\n      output: 0,\n      total: 0\n    }\n  };\n}\n\n// Extract the text content\nconst rawText = response.text;\n\n// Extract JSON from markdown code block\nlet jsonText = rawText;\n\n// Remove ```json and ``` if present\nif (rawText.includes('```json')) {\n  const startIndex = rawText.indexOf('```json') + 7;\n  const endIndex = rawText.lastIndexOf('```');\n  jsonText = rawText.substring(startIndex, endIndex).trim();\n} else if (rawText.includes('```')) {\n  const startIndex = rawText.indexOf('```') + 3;\n  const endIndex = rawText.lastIndexOf('```');\n  jsonText = rawText.substring(startIndex, endIndex).trim();\n}\n\n// Parse the JSON\nlet article;\ntry {\n  article = JSON.parse(jsonText);\n} catch (error) {\n  return {\n    success: false,\n    error: `Failed to parse JSON: ${error.message}`,\n    rawText: rawText,\n    jsonText: jsonText,\n    title: '',\n    excerpt: '',\n    content: '',\n    category: '',\n    keywords: [],\n    cost: 0,\n    tokens: {\n      input: 0,\n      output: 0,\n      total: 0\n    }\n  };\n}\n\n// Validate required fields\nconst requiredFields = ['title', 'excerpt', 'content', 'category', 'keywords'];\nconst missingFields = requiredFields.filter(field => !article[field]);\n\nif (missingFields.length > 0) {\n  return {\n    success: false,\n    error: `Missing required fields: ${missingFields.join(', ')}`,\n    article: article,\n    title: article.title || '',\n    excerpt: article.excerpt || '',\n    content: article.content || '',\n    category: article.category || '',\n    keywords: article.keywords || [],\n    cost: 0,\n    tokens: {\n      input: 0,\n      output: 0,\n      total: 0\n    }\n  };\n}\n\n// Validate excerpt length (150-160 characters)\nconst excerptLength = article.excerpt.length;\nif (excerptLength < 140 || excerptLength > 170) {\n  console.warn(`Excerpt length is ${excerptLength} chars (should be 150-160)`);\n}\n\n// Validate keywords is array\nif (!Array.isArray(article.keywords)) {\n  return {\n    success: false,\n    error: 'Keywords must be an array',\n    article: article,\n    title: article.title || '',\n    excerpt: article.excerpt || '',\n    content: article.content || '',\n    category: article.category || '',\n    keywords: [],\n    cost: 0,\n    tokens: {\n      input: 0,\n      output: 0,\n      total: 0\n    }\n  };\n}\n\n// Estimate tokens (LLM Chain doesn't provide exact counts)\n// Rough estimate: 1 token ≈ 4 characters\nconst estimatedOutputTokens = Math.ceil(rawText.length / 4);\nconst estimatedInputTokens = 0; // We don't have this from LLM Chain\n\n// Calculate cost (Claude 3.5 Sonnet pricing)\n// Input: $3 per 1M tokens\n// Output: $15 per 1M tokens\nconst outputCost = (estimatedOutputTokens / 1000000) * 15;\nconst totalCost = outputCost; // No input cost available\n\n// Estimate word count\nconst estimatedWords = Math.round(estimatedOutputTokens * 0.75);\n\n// Return success with all data\nreturn {\n  success: true,\n  title: article.title,\n  excerpt: article.excerpt,\n  content: article.content,\n  category: article.category,\n  keywords: article.keywords,\n  \n  // Metadata\n  excerptLength: excerptLength,\n  estimatedWords: estimatedWords,\n  keywordsCount: article.keywords.length,\n  \n  // Cost tracking (estimated)\n  cost: parseFloat(totalCost.toFixed(6)),\n  tokens: {\n    input: estimatedInputTokens,\n    output: estimatedOutputTokens,\n    total: estimatedOutputTokens\n  },\n  \n  // Note about estimation\n  costNote: 'Cost estimated from output length (LLM Chain does not provide exact token counts)'\n};"
+      },
+      "id": "16402b4e-80c2-4320-88ec-de25751063c5",
+      "name": "Parse Response & Calculate Cost",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success }}",
+              "value2": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0cc7bc4b-5b64-4baf-9f38-ce9de16fd70b",
+      "name": "Check Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        256,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build error response when writing fails\nconst error = $input.item.json.error || 'Unknown error';\nconst cost = $input.item.json.cost || 0;\nconst tokens = $input.item.json.tokens || { input: 0, output: 0, total: 0 };\n\nreturn {\n  success: false,\n  error: `Writing failed: ${error}`,\n  title: '',\n  excerpt: '',\n  content: '',\n  category: '',\n  keywords: [],\n  cost: cost,\n  tokens: tokens\n};"
+      },
+      "id": "18b05ff3-0f57-4c2f-bc11-f1cb4d1df4ea",
+      "name": "Build Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=={{ $json.systemPrompt }}\n\n{{ $json.userPrompt }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -304,
+        -80
+      ],
+      "id": "6c68d4dd-8f6c-4872-bf1e-22cfa69dd789",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {
+          "maxTokensToSample": 4096,
+          "temperature": 0.6
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        128
+      ],
+      "id": "26e80af1-88d5-40d3-ba70-8b49c6862811",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "ZwXkAhdjMnh8XvC6",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        -176
+      ],
+      "id": "8f0cadb7-2e55-4f30-bf12-9305c7ab7f36",
+      "name": "Return Success"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute Sub-workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Writing Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Writing Prompt": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Response & Calculate Cost": {
+      "main": [
+        [
+          {
+            "node": "Check Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Success": {
+      "main": [
+        [
+          {
+            "node": "Return Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response": {
+      "main": [
+        []
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse Response & Calculate Cost",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "923fa0af-edb1-414f-ad29-07281ba1f55c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e290a661f97756d3cd995b8b6f9acc023a94d84c8575abe2f26d155343b03416"
+  },
+  "id": "UDiSFPOcvYRa606S",
+  "tags": []
+}

@@ -1,0 +1,3280 @@
+{
+  "name": "Supervisor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "d72633fd-653c-486a-b5ba-5ac2a077af4f",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -5936,
+        1008
+      ],
+      "notes": "Runs daily at 8:00 AM (server time - set to Boston)"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "f26a4729-6438-4a34-ad7f-247e8ef242b5",
+      "name": "Read Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -5728,
+        1008
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BV5TyB7p55LcloVD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{ $json.contentCollector }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "condition-2",
+              "leftValue": "={{ $json.researcher }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "efb5716a-fd77-4073-a9e6-9475208e2dad",
+      "name": "Filter Ready Topics",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        -5504,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Add row number for FIFO selection and later updates\nconst item = $input.item.json;\nitem.__rowNumber = $input.item.rowIndex + 2; // +2 because: 0-indexed + header row\nreturn item;"
+      },
+      "id": "b5980c26-1ae1-4939-926b-1191556f700f",
+      "name": "Add Row Number",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5280,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "__rowNumber"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cf3097c0-f9bb-4263-acaa-0aa740d6aa2d",
+      "name": "Sort FIFO",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        -5056,
+        1008
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "2984419c-83cf-4ed4-8eb7-dd2526a39e0d",
+      "name": "Select First Topic",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -4848,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "researcher": "in-progress",
+            "goToArticle": "={{ $json.goToArticle }}"
+          },
+          "matchingColumns": [
+            "goToArticle"
+          ],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceHeadline",
+              "displayName": "sourceHeadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceSummary",
+              "displayName": "sourceSummary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "articleRating",
+              "displayName": "articleRating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "socialChannels",
+              "displayName": "socialChannels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "needsImage?",
+              "displayName": "needsImage?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blogcopy",
+              "displayName": "blogcopy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollector",
+              "displayName": "contentCollector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollectorCost",
+              "displayName": "contentCollectorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcher",
+              "displayName": "researcher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcherCost",
+              "displayName": "researcherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writer",
+              "displayName": "writer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editor",
+              "displayName": "editor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designer",
+              "displayName": "designer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designerCost",
+              "displayName": "designerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisher",
+              "displayName": "publisher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisherCost",
+              "displayName": "publisherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WordPressURL",
+              "displayName": "WordPressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "6641c2bd-142c-4ce2-b866-b0be3193b5bf",
+      "name": "Update K=in-progress",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -4624,
+        1008
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BV5TyB7p55LcloVD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "wGgrZtRuHkMZwr4L",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/wGgrZtRuHkMZwr4L",
+          "cachedResultName": "Bushari.com — Researcher"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "410d68af-5cdd-45ef-8697-f8a1ea5ff92b",
+      "name": "Execute Researcher",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -4400,
+        1008
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "researcher-success",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "40dc41e2-fef8-4625-aab8-7a5307039b57",
+      "name": "IF Researcher Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -4176,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare data for Quality Loop\nconst researcherOutput = $('Execute Researcher').item.json;\nconst topicData = $('Select First Topic').item.json;\n\nreturn {\n  // Topic data\n  sourceHeadline: topicData.sourceHeadline,\n  sourceSummary: topicData.sourceSummary,\n  goToArticle: topicData.goToArticle,\n  __rowNumber: topicData.__rowNumber,\n  \n  // Research data\n  researchReport: researcherOutput.fullReport,\n  sources: researcherOutput.sources,\n  sourcesCount: researcherOutput.sourcesCount,\n  \n  // Quality Loop control\n  draftNumber: 1,\n  editorFeedback: \"\",\n  \n  // Cost accumulation\n  accumulatedWriterCost: 0,\n  accumulatedEditorCost: 0,\n  researcherCost: researcherOutput.cost\n};"
+      },
+      "id": "e7d7ee96-6207-4710-8974-a8f2046f1d3b",
+      "name": "Prepare Quality Loop",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3744,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "goToArticle": "={{ $json.goToArticle }}",
+            "writer": "in-progress",
+            "editor": "in-progress"
+          },
+          "matchingColumns": [
+            "goToArticle"
+          ],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceHeadline",
+              "displayName": "sourceHeadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceSummary",
+              "displayName": "sourceSummary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "articleRating",
+              "displayName": "articleRating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "socialChannels",
+              "displayName": "socialChannels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "needsImage?",
+              "displayName": "needsImage?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blogcopy",
+              "displayName": "blogcopy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollector",
+              "displayName": "contentCollector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollectorCost",
+              "displayName": "contentCollectorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcher",
+              "displayName": "researcher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcherCost",
+              "displayName": "researcherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writer",
+              "displayName": "writer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editor",
+              "displayName": "editor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designer",
+              "displayName": "designer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designerCost",
+              "displayName": "designerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisher",
+              "displayName": "publisher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisherCost",
+              "displayName": "publisherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WordPressURL",
+              "displayName": "WordPressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "ac7c7cca-1a39-49f1-859c-66a865593040",
+      "name": "Update M,O=in-progress",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -3424,
+        976
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BV5TyB7p55LcloVD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "UDiSFPOcvYRa606S",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/UDiSFPOcvYRa606S",
+          "cachedResultName": "Bushari.com — Writer"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sourceHeadline": "={{ $json.sourceHeadline }}",
+            "sourceSummary": "={{ $json.sourceSummary }}",
+            "goToArticle": "={{ $json.goToArticle }}",
+            "researchReport": "={{ $json.researchReport }}",
+            "sources": "={{ $json.sources }}",
+            "sourcesCount": "={{ $json.sourcesCount }}",
+            "draftNumber": "={{ $json.draftNumber }}",
+            "editorFeedback": "={{ $json.editorFeedback }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "303d4be5-dbb2-4e09-ab94-78b6963a8dc9",
+      "name": "Execute Writer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -3088,
+        704
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "writer-success",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "592e3619-fd24-4726-acd8-75e86225d677",
+      "name": "IF Writer Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2864,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Writer failed - prepare error response\nconst loopData = $('Pass Loop Data').item.json;\n\nreturn {\n  writerFailed: true,\n  draftNumber: loopData.draftNumber,\n  __rowNumber: loopData.__rowNumber,\n  accumulatedWriterCost: loopData.accumulatedWriterCost,\n  accumulatedEditorCost: loopData.accumulatedEditorCost\n};"
+      },
+      "id": "7f1c26ad-9603-48ca-b129-f28c93d7b07f",
+      "name": "Writer Failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2640,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Accumulate costs and check approval\nconst writerOutput = $('Execute Writer').item.json;\nconst editorOutput = $('Execute Editor').item.json;\nconst loopData = $('Pass Loop Data').item.json;\n\nconst newWriterCost = loopData.accumulatedWriterCost + (writerOutput.cost || 0);\nconst newEditorCost = loopData.accumulatedEditorCost + (editorOutput.cost || 0);\n\nreturn {\n  // Editor result\n  approved: editorOutput.approved,\n  editorScore: editorOutput.score,\n  editorFeedback: editorOutput.feedback,\n  \n  // Writer output (for Designer/Publisher if approved)\n  title: writerOutput.title,\n  excerpt: writerOutput.excerpt,\n  content: writerOutput.content,\n  category: writerOutput.category,\n  keywords: writerOutput.keywords,\n  \n  // Pass through data\n  sourceHeadline: loopData.sourceHeadline,\n  sourceSummary: loopData.sourceSummary,\n  goToArticle: loopData.goToArticle,\n  researchReport: loopData.researchReport,\n  sources: loopData.sources,\n  sourcesCount: loopData.sourcesCount,\n  __rowNumber: loopData.__rowNumber,\n  researcherCost: loopData.researcherCost,\n  \n  // Updated costs\n  accumulatedWriterCost: newWriterCost,\n  accumulatedEditorCost: newEditorCost,\n  \n  // Loop control\n  draftNumber: loopData.draftNumber\n};"
+      },
+      "id": "28b22cce-d2ab-4ac8-837e-f2f44c972372",
+      "name": "Accumulate Costs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2464,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "editor-approved",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "35cdddaa-3405-4082-80e1-79f7a3f11d8b",
+      "name": "IF Editor Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2192,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "max-drafts",
+              "leftValue": "={{ $json.draftNumber }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1854332f-0600-4bb0-a261-640b9105d49b",
+      "name": "IF Can Retry (draft<3)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2192,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare next iteration\nconst data = $input.item.json;\n\nreturn {\n  // Topic data\n  sourceHeadline: data.sourceHeadline,\n  sourceSummary: data.sourceSummary,\n  goToArticle: data.goToArticle,\n  __rowNumber: data.__rowNumber,\n  \n  // Research data\n  researchReport: data.researchReport,\n  sources: data.sources,\n  sourcesCount: data.sourcesCount,\n  \n  // Quality Loop control - increment draft number\n  draftNumber: data.draftNumber + 1,\n  editorFeedback: data.editorFeedback,\n  \n  // Previous draft content (for revision)\n  previousTitle: data.title,\n  previousExcerpt: data.excerpt,\n  previousContent: data.content,\n  previousCategory: data.category,\n  previousKeywords: data.keywords,\n  \n  // Cost accumulation\n  accumulatedWriterCost: data.accumulatedWriterCost,\n  accumulatedEditorCost: data.accumulatedEditorCost,\n  researcherCost: data.researcherCost\n};"
+      },
+      "id": "0268852d-d0f7-4c8a-8b75-851e70a92429",
+      "name": "Prepare Next Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2016,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// All 3 drafts rejected - manual review needed\nconst data = $input.item.json;\n\nreturn {\n  allDraftsRejected: true,\n  __rowNumber: data.__rowNumber,\n  draftNumber: data.draftNumber,\n  accumulatedWriterCost: data.accumulatedWriterCost,\n  accumulatedEditorCost: data.accumulatedEditorCost,\n  lastFeedback: data.editorFeedback\n};"
+      },
+      "id": "97d99121-c3da-4238-a785-ee09069d20f4",
+      "name": "All 3 Drafts Rejected",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1696,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "goToArticle": "={{ $('Prepare Designer Data').item.json.goToArticle }}",
+            "designer": "in-progress"
+          },
+          "matchingColumns": [
+            "goToArticle"
+          ],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceHeadline",
+              "displayName": "sourceHeadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceSummary",
+              "displayName": "sourceSummary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "articleRating",
+              "displayName": "articleRating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "socialChannels",
+              "displayName": "socialChannels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "needsImage?",
+              "displayName": "needsImage?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blogcopy",
+              "displayName": "blogcopy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollector",
+              "displayName": "contentCollector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollectorCost",
+              "displayName": "contentCollectorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcher",
+              "displayName": "researcher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcherCost",
+              "displayName": "researcherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writer",
+              "displayName": "writer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editor",
+              "displayName": "editor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designer",
+              "displayName": "designer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designerCost",
+              "displayName": "designerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisher",
+              "displayName": "publisher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisherCost",
+              "displayName": "publisherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WordPressURL",
+              "displayName": "WordPressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "657df998-570f-4bea-90f0-6a1e4049f777",
+      "name": "Update Q=in-progress",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1600,
+        432
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BV5TyB7p55LcloVD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "designer-success",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0a4e9738-5b6b-43c9-af03-af6a8be5579b",
+      "name": "IF Designer Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1120,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "goToArticle": "={{ $('Prepare Designer Data').item.json.goToArticle }}",
+            "publisher": "in-progress"
+          },
+          "matchingColumns": [
+            "goToArticle"
+          ],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceHeadline",
+              "displayName": "sourceHeadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceSummary",
+              "displayName": "sourceSummary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "articleRating",
+              "displayName": "articleRating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "socialChannels",
+              "displayName": "socialChannels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "needsImage?",
+              "displayName": "needsImage?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blogcopy",
+              "displayName": "blogcopy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollector",
+              "displayName": "contentCollector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentCollectorCost",
+              "displayName": "contentCollectorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcher",
+              "displayName": "researcher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "researcherCost",
+              "displayName": "researcherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writer",
+              "displayName": "writer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editor",
+              "displayName": "editor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designer",
+              "displayName": "designer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "designerCost",
+              "displayName": "designerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisher",
+              "displayName": "publisher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisherCost",
+              "displayName": "publisherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WordPressURL",
+              "displayName": "WordPressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "f92d8fcf-d4c9-418b-b022-2dd6926a2058",
+      "name": "Update S=in-progress",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -464,
+        528
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BV5TyB7p55LcloVD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare Publisher input with all accumulated data including image\nconst designerOutput = $('Execute Designer').item.json;\nconst approvedData = $('IF Editor Approved').item.json;\n\nreturn {\n  // Article content\n  title: approvedData.title,\n  excerpt: approvedData.excerpt,\n  content: approvedData.content,\n  category: approvedData.category,\n  keywords: approvedData.keywords,\n  goToArticle: approvedData.goToArticle,\n  \n  // Row tracking\n  __rowNumber: approvedData.__rowNumber,\n  \n  // All costs for final calculation\n  allCosts: {\n    contentCollectorCost: 0,\n    researcherCost: approvedData.researcherCost || 0,\n    writerCost: approvedData.accumulatedWriterCost || 0,\n    editorCost: approvedData.accumulatedEditorCost || 0,\n    designerCost: designerOutput.cost || 0,\n    publisherCost: 0\n  },\n  \n  // Designer output\n  designerCost: designerOutput.cost || 0,\n  \n  // Image data (base64) for Publisher\n  imageBase64: designerOutput.imageBase64 || '',\n  imageMimeType: designerOutput.imageMimeType || 'image/png'\n};"
+      },
+      "id": "2f8502da-3e04-4418-a78d-9dfd10d192ac",
+      "name": "Prepare Publisher Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CRM6eSa24U6Y75eU",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CRM6eSa24U6Y75eU",
+          "cachedResultName": "Bushari.com — Publisher"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "excerpt": "={{ $json.excerpt }}",
+            "content": "={{ $json.content }}",
+            "category": "={{ $json.category }}",
+            "keywords": "={{ $json.keywords }}",
+            "goToArticle": "={{ $json.goToArticle }}",
+            "imageBase64": "={{ $json.imageBase64 }}",
+            "imageMimeType": "={{ $json.imageMimeType }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "945c1384-38a5-4f84-9efd-fdf0ab2935a9",
+      "name": "Execute Publisher",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        208
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "publisher-success",
+              "leftValue": "={{ $json.id }} ",
+              "rightValue": true,
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d4343076-0c31-4e21-a0f8-aad678021dcb",
+      "name": "IF Publisher Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare final Data Manager call with all data\nconst publisherOutput = $('Execute Publisher').item.json;\nconst preparedData = $('Prepare Publisher Input').item.json;\n\n// Get current timestamp for published date\nconst now = new Date();\nconst publishedDate = now.toISOString();\n\n// Calculate total cost\nconst totalCost = (preparedData.allCosts.researcherCost || 0) + \n                  (preparedData.allCosts.writerCost || 0) + \n                  (preparedData.allCosts.editorCost || 0) + \n                  (preparedData.allCosts.designerCost || 0);\n\nreturn {\n  stage: \"publisher\",\n  status: \"done\",\n  rowNumber: preparedData.__rowNumber,\n  cost: 0,\n  allCosts: preparedData.allCosts,\n  wordpressURL: publisherOutput.link || publisherOutput.wordpress_url || publisherOutput.wordpressURL || '',\n  title: preparedData.title,\n  excerpt: preparedData.excerpt,\n  publishedDate: publishedDate,\n  totalCost: totalCost\n};"
+      },
+      "id": "d9863002-b73b-4d51-842e-05ead87064de",
+      "name": "Prepare Final Data Manager",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Final success response\nconst dataManagerResponse = $input.item.json;\n\nreturn {\n  success: true,\n  message: \"Article published successfully!\",\n  dataManagerResponse: dataManagerResponse\n};"
+      },
+      "id": "2d44319c-fa49-4175-a388-1720683f271d",
+      "name": "Success Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "totalCost": 0,
+            "stage": "researcher",
+            "status": "done",
+            "goToArticle": "={{ $('Select First Topic').item.json.goToArticle }}",
+            "cost": "={{ $json.cost }}",
+            "writerCost": 0,
+            "editorCost": 0,
+            "editorScore": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -3968,
+        832
+      ],
+      "id": "3ebe5f10-e48e-47eb-81d2-7f7df1659f27",
+      "name": "Data Manager - Researcher Done"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "researcher",
+            "status": "failed",
+            "goToArticle": "={{ $('Select First Topic').item.json.goToArticle }}",
+            "cost": 0,
+            "writerCost": 0,
+            "editorCost": 0,
+            "editorScore": 0,
+            "totalCost": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -3968,
+        1104
+      ],
+      "id": "16f409f6-6633-4b84-9ec7-c3f1f081e4f9",
+      "name": "Data Manager - Researcher failed"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "writer_editor",
+            "status": "done",
+            "goToArticle": "={{ $json.goToArticle }}",
+            "writerCost": "={{ $json.accumulatedWriterCost }}",
+            "editorCost": "={{ $json.accumulatedEditorCost }}",
+            "editorScore": "={{ $json.editorScore }}",
+            "cost": 0,
+            "totalCost": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -1840,
+        432
+      ],
+      "id": "b39e0cd6-34c6-4227-aec8-ce58955b5f49",
+      "name": "Data Manager - Writer/Editor Done1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "writer_editor",
+            "status": "failed",
+            "goToArticle": "={{ $json.goToArticle }}",
+            "writerCost": "={{ $json.accumulatedWriterCost }}",
+            "editorCost": "={{ $json.accumulatedEditorCost }}",
+            "cost": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -1712,
+        1104
+      ],
+      "id": "a8de542e-b39c-470a-af58-48a7d4009423",
+      "name": "Data Manager - Writer/Editor Failed"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "designer",
+            "status": "done",
+            "goToArticle": "={{ $('IF Editor Approved').item.json.goToArticle }}",
+            "cost": "={{ $json.cost }}",
+            "writerCost": 0,
+            "editorCost": 0,
+            "editorScore": 0,
+            "totalCost": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -688,
+        432
+      ],
+      "id": "9726c48f-8324-4ded-ac01-4d9a4e8abf40",
+      "name": "Data Manager - Designer Done",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "designer",
+            "status": "failed",
+            "goToArticle": "{{ $('IF Editor Approved').item.json.goToArticle }}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -912,
+        624
+      ],
+      "id": "c32030aa-70bc-4e26-ac45-9ead40f7cf39",
+      "name": "Data Manager - Designer Failed"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "publisher",
+            "status": "done",
+            "goToArticle": "={{ $('Prepare Publisher Input').item.json.goToArticle }}",
+            "wordpressURL": "={{ $json.wordpressURL }}",
+            "formattedDate": "={{ $now.format('MM/DD/YYYY HH:mm') }}",
+            "totalCost": "={{ $('Prepare Publisher Input').item.json.allCosts.researcherCost + $('Prepare Publisher Input').item.json.allCosts.writerCost + $('Prepare Publisher Input').item.json.allCosts.editorCost + $('Prepare Publisher Input').item.json.allCosts.designerCost }}",
+            "cost": 0,
+            "writerCost": 0,
+            "editorCost": 0,
+            "editorScore": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "38542f66-23ba-4b62-b2a6-b39a0ac0833e",
+      "name": "Data Manager - Publisher Done"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bef09RikAzPNGbho",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bef09RikAzPNGbho",
+          "cachedResultName": "Bushari.com — Data Manager"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "publisher",
+            "status": "failed",
+            "goToArticle": "={{ $('Prepare Publisher Input').item.json.goToArticle }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "cost",
+              "displayName": "cost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "editorScore",
+              "displayName": "editorScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "wordpressURL",
+              "displayName": "wordpressURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "formattedDate",
+              "displayName": "formattedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        192,
+        304
+      ],
+      "id": "1da91d7d-97b3-46b8-ad79-484a686cb420",
+      "name": "Data Manager - Publisher Failed"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3360,
+        704
+      ],
+      "id": "d2017b0b-d8ad-4699-8ca3-a805fca0d94c",
+      "name": "Pass Loop Data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "NWsz1Je3u4OWuDmn",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/NWsz1Je3u4OWuDmn",
+          "cachedResultName": "Bushari.com — Editor"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -2624,
+        640
+      ],
+      "id": "352c154a-8c8c-4b90-83bb-ac9787a2efcb",
+      "name": "Execute Editor",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.item.json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1984,
+        208
+      ],
+      "id": "f0920811-0ae1-4679-8266-059125d94c08",
+      "name": "Prepare Designer Data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AFpFp7PQw3roMxah",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/AFpFp7PQw3roMxah",
+          "cachedResultName": "Bushari.com — Designer"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -1360,
+        176
+      ],
+      "id": "e5005d5e-f78b-4ae5-a15d-5426959fab3c",
+      "name": "Execute Designer"
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1616,
+        176
+      ],
+      "id": "42b376e7-0d12-4e21-b945-6cc2b1bc01ea",
+      "name": "Wait for Update"
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -688,
+        208
+      ],
+      "id": "5aac1e58-a0a7-415d-974f-f6e7fa254ffd",
+      "name": "Wait for UpdateD"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.item.json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        304
+      ],
+      "id": "0cb6cf59-d246-4073-8c0a-bb020cc2c113",
+      "name": "Prepare Publisher Data"
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -3584,
+        592
+      ],
+      "id": "b88f0ffd-fe78-4ea8-a7b6-683e26b0e0ce",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {
+    "Schedule Trigger": [
+      {
+        "json": {
+          "timestamp": "2025-12-21T08:24:10.333-05:00",
+          "Readable date": "December 21st 2025, 8:24:10 am",
+          "Readable time": "8:24:10 am",
+          "Day of week": "Sunday",
+          "Year": "2025",
+          "Month": "December",
+          "Day of month": "21",
+          "Hour": "08",
+          "Minute": "24",
+          "Second": "10",
+          "Timezone": "America/New_York (UTC-05:00)"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Filter Ready Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Ready Topics": {
+      "main": [
+        [
+          {
+            "node": "Add Row Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Row Number": {
+      "main": [
+        [
+          {
+            "node": "Sort FIFO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort FIFO": {
+      "main": [
+        [
+          {
+            "node": "Select First Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select First Topic": {
+      "main": [
+        [
+          {
+            "node": "Update K=in-progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update K=in-progress": {
+      "main": [
+        [
+          {
+            "node": "Execute Researcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Researcher": {
+      "main": [
+        [
+          {
+            "node": "IF Researcher Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Researcher Success": {
+      "main": [
+        [
+          {
+            "node": "Data Manager - Researcher Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Data Manager - Researcher failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Quality Loop": {
+      "main": [
+        [
+          {
+            "node": "Update M,O=in-progress",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update M,O=in-progress": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Execute Writer": {
+      "main": [
+        [
+          {
+            "node": "IF Writer Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Writer Success": {
+      "main": [
+        [
+          {
+            "node": "Execute Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Writer Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writer Failed": {
+      "main": [
+        [
+          {
+            "node": "Data Manager - Writer/Editor Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accumulate Costs": {
+      "main": [
+        [
+          {
+            "node": "IF Editor Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Editor Approved": {
+      "main": [
+        [
+          {
+            "node": "Prepare Designer Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF Can Retry (draft<3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Can Retry (draft<3)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Next Draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "All 3 Drafts Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Next Draft": {
+      "main": [
+        [
+          {
+            "node": "Pass Loop Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All 3 Drafts Rejected": {
+      "main": [
+        [
+          {
+            "node": "Data Manager - Writer/Editor Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Q=in-progress": {
+      "main": [
+        [
+          {
+            "node": "Wait for Update",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "IF Designer Success": {
+      "main": [
+        [
+          {
+            "node": "Prepare Publisher Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Data Manager - Designer Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update S=in-progress": {
+      "main": [
+        [
+          {
+            "node": "Wait for UpdateD",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Prepare Publisher Input": {
+      "main": [
+        [
+          {
+            "node": "Execute Publisher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Publisher": {
+      "main": [
+        [
+          {
+            "node": "IF Publisher Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Publisher Success": {
+      "main": [
+        [
+          {
+            "node": "Prepare Final Data Manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Data Manager - Publisher Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Final Data Manager": {
+      "main": [
+        [
+          {
+            "node": "Data Manager - Publisher Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Manager - Researcher Done": {
+      "main": [
+        [
+          {
+            "node": "Prepare Quality Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Manager - Writer/Editor Done1": {
+      "main": [
+        [
+          {
+            "node": "Update Q=in-progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Manager - Designer Done": {
+      "main": [
+        [
+          {
+            "node": "Update S=in-progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Manager - Publisher Done": {
+      "main": [
+        [
+          {
+            "node": "Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass Loop Data": {
+      "main": [
+        [
+          {
+            "node": "Execute Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Editor": {
+      "main": [
+        [
+          {
+            "node": "Accumulate Costs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Designer Data": {
+      "main": [
+        [
+          {
+            "node": "Data Manager - Writer/Editor Done1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait for Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Designer": {
+      "main": [
+        [
+          {
+            "node": "IF Designer Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Update": {
+      "main": [
+        [
+          {
+            "node": "Execute Designer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for UpdateD": {
+      "main": [
+        [
+          {
+            "node": "Prepare Publisher Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Publisher Data": {
+      "main": [
+        [
+          {
+            "node": "Data Manager - Designer Done",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait for UpdateD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Pass Loop Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0627fdd1-9766-4a80-bf2e-c533c8141c47",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e290a661f97756d3cd995b8b6f9acc023a94d84c8575abe2f26d155343b03416"
+  },
+  "id": "giBrARBc4LBHWtSM",
+  "tags": []
+}

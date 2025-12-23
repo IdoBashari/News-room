@@ -1,0 +1,211 @@
+{
+  "name": "Researcher",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8fd2896e-e4a6-4176-9841-20f5342ad09c",
+      "name": "When Called by Supervisor",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1168,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get input from Supervisor\nconst sourceHeadline = $input.item.json.sourceHeadline;\nconst sourceSummary = $input.item.json.sourceSummary;\nconst goToArticle = $input.item.json.goToArticle;\n\n// Combine headline + summary into comprehensive topic\nconst topic = `${sourceHeadline}\\n\\n${sourceSummary}`;\n\n// Build the Deep Research prompt\nconst prompt = `Conduct comprehensive research on the following topic:\n\n**Topic:** ${topic}\n\n**Original Source to Start From:** ${goToArticle}\n\n**Research Objectives:**\n1. Analyze the core facts and developments from the original source\n2. Find related recent developments in Brookline/Boston real estate market\n3. Identify broader trends and patterns\n4. Provide market implications and expert perspectives\n5. Include specific data: numbers, dates, percentages, names\n\n**Output Requirements:**\nStructure your response in these sections:\n\n## EXECUTIVE SUMMARY\n(3-4 sentences summarizing key findings)\n\n## MAIN FINDINGS\n(Organized by themes, 500-700 words)\n\n## KEY DATA POINTS\n(7-10 specific facts with context)\n\n## MARKET ANALYSIS\n(Implications for Boston-area real estate, 200-300 words)\n\n## RELATED DEVELOPMENTS\n(What else is happening in this space)\n\n**Research Standards:**\n- Prioritize sources from last 6 months\n- Include multiple perspectives\n- Cite specific data with sources\n- If information uncertain, state clearly\n\nProvide thorough, multi-source research with comprehensive analysis.`;\n\nreturn {\n  topic: topic,\n  sourceURL: goToArticle,\n  prompt: prompt,\n  originalHeadline: sourceHeadline,\n  originalSummary: sourceSummary\n};"
+      },
+      "id": "3003ff43-89fd-4b51-bd68-a7c7f8ebc5eb",
+      "name": "Build Research Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the response from Basic LLM Chain\nconst response = $input.item.json;\n\n// Check if we have valid text\nif (!response || !response.text) {\n  return {\n    success: false,\n    error: 'Invalid response from Perplexity API',\n    fullReport: '',\n    sources: [],\n    cost: 0\n  };\n}\n\n// Extract the full report\nconst fullReport = response.text || '';\n\n// Parse sections (try to split by headers)\nconst sections = {\n  executiveSummary: '',\n  mainFindings: '',\n  keyDataPoints: '',\n  marketAnalysis: '',\n  relatedDevelopments: ''\n};\n\n// Simple parsing by headers\nconst lines = fullReport.split('\\n');\nlet currentSection = '';\n\nfor (const line of lines) {\n  const trimmedLine = line.trim();\n  \n  if (trimmedLine.includes('EXECUTIVE SUMMARY')) {\n    currentSection = 'executiveSummary';\n    continue;\n  } else if (trimmedLine.includes('MAIN FINDINGS')) {\n    currentSection = 'mainFindings';\n    continue;\n  } else if (trimmedLine.includes('KEY DATA POINTS')) {\n    currentSection = 'keyDataPoints';\n    continue;\n  } else if (trimmedLine.includes('MARKET ANALYSIS')) {\n    currentSection = 'marketAnalysis';\n    continue;\n  } else if (trimmedLine.includes('RELATED DEVELOPMENTS')) {\n    currentSection = 'relatedDevelopments';\n    continue;\n  }\n  \n  // Skip header lines\n  if (trimmedLine.startsWith('##') || trimmedLine.startsWith('#')) {\n    continue;\n  }\n  \n  // Add content to current section\n  if (currentSection && trimmedLine) {\n    sections[currentSection] += line + '\\n';\n  }\n}\n\n// Try to extract sources from citations [1][2][3]\n// This is a simple regex to find citation numbers\nconst citationMatches = fullReport.match(/\\[(\\d+)\\]/g) || [];\nconst uniqueCitations = [...new Set(citationMatches)];\n\n// We don't have actual URLs from the response\n// So we'll just note that citations exist\nconst sources = uniqueCitations.length > 0 \n  ? [`${uniqueCitations.length} sources cited in text`]\n  : [];\n\n// For OpenRouter Chat Model, we don't get usage tokens directly\n// We'll estimate based on text length\nconst estimatedTokens = Math.ceil(fullReport.length / 4); // rough estimate: 1 token ≈ 4 chars\nconst estimatedCost = (estimatedTokens * 0.000008); // Deep Research output pricing\n\nreturn {\n  // Full report (always available)\n  fullReport: fullReport,\n  \n  // Parsed sections (best effort)\n  executiveSummary: sections.executiveSummary.trim(),\n  mainFindings: sections.mainFindings.trim(),\n  keyDataPoints: sections.keyDataPoints.trim(),\n  marketAnalysis: sections.marketAnalysis.trim(),\n  relatedDevelopments: sections.relatedDevelopments.trim(),\n  \n  // Sources\n  sources: sources,\n  sourcesCount: uniqueCitations.length,\n  \n  // Cost tracking (estimated)\n  cost: parseFloat(estimatedCost.toFixed(6)),\n  tokens: {\n    input: 0,  // We don't have this from LLM Chain\n    output: estimatedTokens,\n    total: estimatedTokens\n  },\n  \n  // Success flag\n  success: true\n};"
+      },
+      "id": "fd0fd7ae-1b4c-4f0f-8132-41d06dc6b268",
+      "name": "Parse Research & Calculate Cost",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "8a7b6c5d-4e3f-2a1b-0c9d-8e7f6a5b4c3d",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f7f70591-b352-475f-8fad-0a3750c9c91e",
+      "name": "Check if Research Succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build error response\nconst errorInput = $input.item;\n\nlet errorMessage = 'Unknown error occurred';\n\n// Try to extract error from different sources\nif (errorInput.error) {\n  errorMessage = errorInput.error.message || errorInput.error.toString();\n} else if (errorInput.json && errorInput.json.error) {\n  errorMessage = errorInput.json.error.message || errorInput.json.error.toString();\n}\n\nreturn {\n  success: false,\n  error: `Research failed: ${errorMessage}`,\n  fullReport: '',\n  sources: [],\n  cost: 0,\n  tokens: {\n    input: 0,\n    output: 0,\n    total: 0\n  }\n};"
+      },
+      "id": "1c21cd38-de52-4d59-848a-8a536b375d2f",
+      "name": "Build Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -704,
+        112
+      ],
+      "id": "f0d87b23-7f7b-4fe9-aea0-ed143c74ab06",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "perplexity/sonar-deep-research",
+        "options": {
+          "maxTokens": 4000,
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        368
+      ],
+      "id": "f479850e-d09a-4332-9c6f-c7e904559484",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "yVzvT1xmOkV9sxIF",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Called by Supervisor": {
+      "main": [
+        [
+          {
+            "node": "Build Research Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Research Prompt": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Research & Calculate Cost": {
+      "main": [
+        [
+          {
+            "node": "Check if Research Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Research Succeeded": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Build Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response": {
+      "main": [
+        []
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse Research & Calculate Cost",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "362d8346-c9de-4b91-9bec-88452465e3d4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e290a661f97756d3cd995b8b6f9acc023a94d84c8575abe2f26d155343b03416"
+  },
+  "id": "wGgrZtRuHkMZwr4L",
+  "tags": []
+}

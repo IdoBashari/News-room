@@ -1,0 +1,1210 @@
+{
+  "name": "contentCollector final",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "0cf8614f-69b1-4b56-a8fb-86c1b64cfe70",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        -3840,
+        -96
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "url": "https://www.boston.com/tag/real-estate-news/feed",
+        "options": {}
+      },
+      "id": "23d6b8d6-c6ac-4613-93a1-20d50ef56fae",
+      "name": "RSS Boston.com",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "position": [
+        -3616,
+        -528
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=site:brooklinema.gov",
+        "options": {}
+      },
+      "id": "0690b336-78be-46ae-9d92-2e1a010bbde8",
+      "name": "RSS Brooklinema.gov",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "position": [
+        -3616,
+        -384
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "url": "https://brookline.news/feed",
+        "options": {
+          "ignoreSSL": true
+        }
+      },
+      "id": "c70b21b2-6088-40d2-93a8-7c7fb6e5624d",
+      "name": "RSS Brookline.news",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "position": [
+        -3616,
+        -240
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "ccc098f5-1428-4955-9d54-f4f80963d90a",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        -3392,
+        -112
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond1",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Brookline",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond2",
+              "leftValue": "={{ $json.content || $json.description || $json.summary || '' }}",
+              "rightValue": "Brookline",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond3",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Coolidge Corner",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond4",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "real estate",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond5",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Chestnut Hill",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond6",
+              "leftValue": "={{ $json.link || $json.url || '' }}",
+              "rightValue": "brooklinema.gov",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -3168,
+        -96
+      ],
+      "id": "72370bff-edd4-4e80-8809-84d67cd7c977",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign1",
+              "name": "title",
+              "type": "string",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "id": "assign2",
+              "name": "link",
+              "type": "string",
+              "value": "={{ $json.link }}"
+            },
+            {
+              "id": "assign3",
+              "name": "isoDate",
+              "type": "number",
+              "value": "={{ new Date($json.isoDate || $json.pubDate || $json.date).getTime() }}"
+            },
+            {
+              "id": "assign4",
+              "name": "content",
+              "type": "string",
+              "value": "={{ $json.content || $json['content:encoded'] || $json.description || $json.summary || $json.contentSnippet || '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "26792d2a-31f6-4bfe-9a06-6efdd6af2fdf",
+      "name": "Transform date",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -2928,
+        -96
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "date-filter-1",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "leftValue": "={{ $json.isoDate }}",
+              "rightValue": "={{ Date.now() - 7 * 24 * 60 * 60 * 1000 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0dadf101-457c-4f3a-a77f-e7695e0ac3d0",
+      "name": "Filter by date",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        -2720,
+        -96
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "isoDate",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f53a10e8-6696-4779-8051-ce81c89444f8",
+      "name": "Sort by date",
+      "type": "n8n-nodes-base.sort",
+      "position": [
+        -2496,
+        -96
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "maxItems": 25
+      },
+      "id": "f4adea7b-950b-44b5-a1c5-de60ddfc4c98",
+      "name": "Limit news to x",
+      "type": "n8n-nodes-base.limit",
+      "position": [
+        -2272,
+        -96
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// NODE 1: Remove Internal Duplicates\n// ============================================\n// מטרה: להסיר כפילויות באותה הרצה ולנקות URLs מ-UTM parameters\n\nconst items = $input.all();\nconst seenUrls = new Set();\nconst uniqueItems = [];\n\n// פונקציה לניקוי URL מ-UTM parameters\nfunction cleanUrl(url) {\n  if (!url) return '';\n  \n  // הסרת רווחים מיותרים\n  let cleaned = url.trim();\n  \n  // הסרת כל מה שאחרי ? (query parameters כולל UTM)\n  const questionMarkIndex = cleaned.indexOf('?');\n  if (questionMarkIndex !== -1) {\n    cleaned = cleaned.substring(0, questionMarkIndex);\n  }\n  \n  // הסרת כל מה שאחרי # (fragments/anchors)\n  const hashIndex = cleaned.indexOf('#');\n  if (hashIndex !== -1) {\n    cleaned = cleaned.substring(0, hashIndex);\n  }\n  \n  // הסרת trailing slash אם קיים\n  if (cleaned.endsWith('/')) {\n    cleaned = cleaned.slice(0, -1);\n  }\n  \n  return cleaned.toLowerCase(); // להפוך לאותיות קטנות לצורך השוואה\n}\n\n// עיבוד כל הכתבות\nfor (const item of items) {\n  const originalUrl = item.json.link;\n  const cleaned = cleanUrl(originalUrl);\n  \n  // בדיקה אם כבר ראינו את ה-URL הזה\n  if (!seenUrls.has(cleaned)) {\n    seenUrls.add(cleaned);\n    \n    // שמירת הכתבה עם URL נקי\n    uniqueItems.push({\n      json: {\n        ...item.json,\n        cleanedUrl: cleaned,\n        originalUrl: originalUrl\n      }\n    });\n  }\n}\n\nreturn uniqueItems;"
+      },
+      "id": "04398545-79f6-4806-87c5-be4a5461e97d",
+      "name": "Code - Remove Internal Duplicates",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -2048,
+        -96
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw",
+          "mode": "list",
+          "cachedResultName": "News Aggregator",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "91702831-58e3-413d-8156-b316f43e7f53",
+      "name": "Google Sheets - Read Existing URLs",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        -1824,
+        -96
+      ],
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BV5TyB7p55LcloVD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// NODE 3: Filter Out Existing URLs\n// ============================================\n// מטרה: להסיר כתבות שכבר קיימות ב-Google Sheets\n\n// קבלת הכתבות החדשות (מ-Node 1)\nconst newArticles = $('Code - Remove Internal Duplicates').all();\n\n// קבלת ה-URLs הקיימים מ-Sheets (מ-Node 2)\nconst existingSheetsData = $('Google Sheets - Read Existing URLs').all();\n\n// פונקציה לניקוי URL (זהה ל-Node 1)\nfunction cleanUrl(url) {\n  if (!url) return '';\n  \n  let cleaned = url.trim();\n  \n  const questionMarkIndex = cleaned.indexOf('?');\n  if (questionMarkIndex !== -1) {\n    cleaned = cleaned.substring(0, questionMarkIndex);\n  }\n  \n  const hashIndex = cleaned.indexOf('#');\n  if (hashIndex !== -1) {\n    cleaned = cleaned.substring(0, hashIndex);\n  }\n  \n  if (cleaned.endsWith('/')) {\n    cleaned = cleaned.slice(0, -1);\n  }\n  \n  return cleaned.toLowerCase();\n}\n\n// יצירת Set של URLs קיימים (נקיים)\nconst existingCleanUrls = new Set();\n\nfor (const item of existingSheetsData) {\n  // Google Sheets מחזיר את הנתונים בפורמט שונה\n  // נסה לקבל את ה-URL מכל השדות האפשריים\n  const url = item.json.goToArticle || item.json['E'] || item.json.value || '';\n  \n  if (url) {\n    const cleaned = cleanUrl(url);\n    if (cleaned) {\n      existingCleanUrls.add(cleaned);\n    }\n  }\n}\n\n// סינון הכתבות החדשות - רק אלו שלא קיימות ב-Sheets\nconst newUniqueArticles = [];\n\nfor (const article of newArticles) {\n  const cleanedUrl = article.json.cleanedUrl;\n  \n  // אם ה-URL לא קיים ב-Sheets - שמור את הכתבה\n  if (!existingCleanUrls.has(cleanedUrl)) {\n    newUniqueArticles.push(article);\n  }\n}\n\n// אם אין כתבות חדשות - החזר מערך ריק\nif (newUniqueArticles.length === 0) {\n  return [];\n}\n\nreturn newUniqueArticles;"
+      },
+      "id": "da9025b7-7ccb-4fa2-9566-2e1787ad716f",
+      "name": "Code - Filter Existing URLs",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -1600,
+        -96
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "save1",
+              "name": "originalTitle",
+              "type": "string",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "id": "save2",
+              "name": "originalLink",
+              "type": "string",
+              "value": "={{ $json.link }}"
+            },
+            {
+              "id": "save3",
+              "name": "originalContent",
+              "type": "string",
+              "value": "={{ $json.content }}"
+            },
+            {
+              "id": "save4",
+              "name": "urlToFetch",
+              "type": "string",
+              "value": "={{ $json.link }}"
+            },
+            {
+              "id": "save5",
+              "name": "cleanedUrl",
+              "type": "string",
+              "value": "={{ $json.cleanedUrl }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cbbe198f-ffd4-419e-a115-f68d75d37bc7",
+      "name": "Save Original Data",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -1376,
+        -96
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.urlToFetch }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "c35eadd1-fea9-4a56-9b88-864a78cfc70c",
+      "name": "HTTP Request - Fetch Article",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -1152,
+        -16
+      ],
+      "typeVersion": 4.2,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-data",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -928,
+        -16
+      ],
+      "id": "a4874305-e5dc-438e-9f13-19b1148418ad",
+      "name": "Check if HTTP succeeded"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "d38d0175-0fcd-4140-8172-6ad221aaaf5b",
+      "name": "Merge Original with HTML",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        -704,
+        -96
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all items from previous node\nconst items = $input.all();\n\n// Process each item\nreturn items.map(item => {\n  // Get the HTML from HTTP Request (now merged)\n  const html = item.json.data || '';\n  \n  // Get original data (now available thanks to merge!)\n  const originalTitle = item.json.originalTitle || '';\n  const originalLink = item.json.originalLink || '';\n  const cleanedUrl = item.json.cleanedUrl || '';\n  \n  // Remove script and style tags with their content\n  let text = html.replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, ' ');\n  text = text.replace(/<style\\b[^<]*(?:(?!<\\/style>)<[^<]*)*<\\/style>/gi, ' ');\n  \n  // Remove head tag\n  text = text.replace(/<head\\b[^<]*(?:(?!<\\/head>)<[^<]*)*<\\/head>/gi, ' ');\n  \n  // Remove navigation, header, footer\n  text = text.replace(/<nav\\b[^<]*(?:(?!<\\/nav>)<[^<]*)*<\\/nav>/gi, ' ');\n  text = text.replace(/<header\\b[^<]*(?:(?!<\\/header>)<[^<]*)*<\\/header>/gi, ' ');\n  text = text.replace(/<footer\\b[^<]*(?:(?!<\\/footer>)<[^<]*)*<\\/footer>/gi, ' ');\n  \n  // Remove HTML comments\n  text = text.replace(/<!--[\\s\\S]*?-->/g, ' ');\n  \n  // Remove all HTML tags\n  text = text.replace(/<[^>]*>/g, ' ');\n  \n  // Decode HTML entities\n  text = text.replace(/&nbsp;/g, ' ');\n  text = text.replace(/&quot;/g, '\"');\n  text = text.replace(/&apos;/g, \"'\");\n  text = text.replace(/&amp;/g, '&');\n  text = text.replace(/&lt;/g, '<');\n  text = text.replace(/&gt;/g, '>');\n  \n  // Remove common unwanted phrases\n  text = text.replace(/The post .* appeared first on .*/gi, '');\n  text = text.replace(/Click here to .*/gi, '');\n  text = text.replace(/Read more .*/gi, '');\n  text = text.replace(/window\\..*/gi, '');\n  text = text.replace(/function .*/gi, '');\n  \n  // Clean up whitespace\n  text = text.replace(/\\s+/g, ' ');\n  text = text.replace(/\\n\\s*\\n/g, '\\n');\n  text = text.trim();\n  \n  // Limit to first 3000 characters to avoid huge payloads\n  text = text.substring(0, 3000);\n  \n  return {\n    json: {\n      cleanText: text,\n      originalTitle: originalTitle,\n      originalLink: originalLink,\n      cleanedUrl: cleanedUrl\n    }\n  };\n});"
+      },
+      "id": "99b07df4-5e3f-4947-830a-63bba4b482fb",
+      "name": "Code - Clean HTML",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -480,
+        -96
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare data for Google Sheets\n// Data already parsed and merged by \"Code in JavaScript\"\nconst items = $input.all();\n\nreturn items.map((item) => {\n  return {\n    json: {\n      sourceHeadline: item.json.originalTitle,\n      sourceSummary: item.json.summary,\n      goToArticle: item.json.cleanedUrl,\n      contentCollector: 'done',\n      contentCollectorCost: item.json.cost.toFixed(6)\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -128
+      ],
+      "id": "35c358a1-62d5-4778-844f-5252d693863e",
+      "name": "Code - Prepare for Sheets"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw",
+          "mode": "list",
+          "cachedResultName": "News Aggregator",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bsoG9ArQcORE0gjEF6AkD0OnFd8soI5oozoKpV-gCHw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sourceHeadline": "={{ $json.sourceHeadline }}",
+            "sourceSummary": "={{ $json.sourceSummary }}",
+            "goToArticle": "={{ $json.goToArticle }}",
+            "date": "={{ $now.format('dd/MM/yyyy HH:mm') }}",
+            "contentCollector": "={{ $json.contentCollector }}",
+            "contentCollectorCost": "=={{ $json.contentCollectorCost }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sourceHeadline",
+              "displayName": "sourceHeadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceSummary",
+              "displayName": "sourceSummary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "articleRating",
+              "displayName": "articleRating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goToArticle",
+              "displayName": "goToArticle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "socialChannels",
+              "displayName": "socialChannels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "needsImage?",
+              "displayName": "needsImage?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "blogcopy",
+              "displayName": "blogcopy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "contentCollector",
+              "displayName": "contentCollector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "contentCollectorCost",
+              "displayName": "contentCollectorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "researcher",
+              "displayName": "researcher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "researcherCost",
+              "displayName": "researcherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "writer",
+              "displayName": "writer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "writerCost",
+              "displayName": "writerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "editor",
+              "displayName": "editor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "editorCost",
+              "displayName": "editorCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "designer",
+              "displayName": "designer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "designerCost",
+              "displayName": "designerCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "publisher",
+              "displayName": "publisher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "publisherCost",
+              "displayName": "publisherCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Finalizer",
+              "displayName": "Finalizer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "totalCost",
+              "displayName": "totalCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5e93867e-6ce4-496e-a8b0-02e393015982",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        576,
+        -128
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BV5TyB7p55LcloVD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "This n8n workflow is an Automated Real Estate News Aggregator & Summarizer specifically focused on the Brookline, Massachusetts area.\n\nHow it works: Every period (usually week), the bot pulls news from given different local RSS feeds. It filters the articles to ensure they are relevant to specific neighborhoods (like Coolidge Corner or Chestnut Hill) or topics (Real Estate). It then performs a rigorous de-duplication process to ensure it never processes the same URL twice (checking both the current batch and a historical record in Google Sheets).\n\nOnce unique, relevant articles are identified, the bot visits the actual websites, scrapes the full article text, cleans up the HTML code, and uses an AI Agent (OpenAI) to write a professional, 3-5 sentence summary. Finally, it saves the headline, summary, and link to a Google Sheet for review.",
+        "height": 1072,
+        "width": 544,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -4480,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "9c8cdd0b-c124-47ed-aa33-967fa050ac60",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Input & Ingestion\nSchedule Trigger: Starts the workflow automatically every Monday at 6:00 AM.\n\nRSS Boston.com / RSS Brooklinema.gov / RSS Brookline.news: These three nodes fetch the latest RSS feed items from their respective URLs.\n\nMerge: Combines the items from all three RSS feeds into a single list for processing.",
+        "height": 1072,
+        "width": 672
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -3904,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "3b717898-7942-4fa0-9112-736468745174",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Filtering & Logic\nIf: This is a keyword filter. It keeps articles only if they contain specific terms in the title or content, such as:\n\n\"Brookline\"\n\n\"Coolidge Corner\"\n\n\"Real Estate\"\n\n\"Chestnut Hill\"\n\nOr if the link is from brooklinema.gov.\n\nTransform date: Standardizes the date format (converts various date strings into a Javascript timestamp number) to ensure the next filter works correctly.\n\nFilter by date: Removes old news. It only keeps articles published within the last 7 days.\n\nSort by date: Reorders the remaining articles so the newest ones are processed first.\n\nLimit news to x: Caps the workflow to process a maximum of 5 items per run (likely to save on API costs and processing time).",
+        "height": 1072,
+        "width": 848
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -3200,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "60025520-bc98-469c-8ce6-41f2a98055cd",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "De-Duplication\nCode - Remove Internal Duplicates: Uses JavaScript to check the current batch of 5 items. If two feeds posted the same link (or the same link with different tracking parameters like ?utm_source=...), this code cleans the URL and removes the duplicate.\n\nGoogle Sheets - Read Existing URLs: Connects to a Google Sheet to retrieve a list of URLs that have already been processed in previous runs.\n\nCode - Filter Existing URLs: Compares the new articles against the list from Google Sheets. If an article URL is found in the sheet, it is discarded to prevent re-summarizing old news.",
+        "height": 1072,
+        "width": 864
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2336,
+        -704
+      ],
+      "typeVersion": 1,
+      "id": "a9883c36-caf6-46f2-bee2-54f0cb1dd176",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Content Extraction\nSave Original Data: Creates a temporary backup of the article Title, Link, and Content fields before the HTTP request overwrites them.\n\nHTTP Request - Fetch Article: Visits the actual URL of the article and downloads the full HTML source code of the page.\n\nCheck if HTTP succeeded: A safety check to ensure the website loaded correctly. If the download failed, the workflow stops for that item.\n\nMerge Original with HTML: Combines the original metadata (Title/Link) with the newly downloaded HTML content.\n\nCode - Clean HTML: A complex JavaScript function using Regex. It strips out \"junk\" code from the webpage, including <script>, <style>, <nav>, and <footer> tags, leaving only the readable text. It also limits the text to 3000 characters to fit within AI token limits.",
+        "height": 1072,
+        "width": 1088
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1424,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "92595390-9b32-49dc-8b80-fb3c16303a78",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "AI Processing\nOpenAI Chat Model: Configures the AI model (using gpt-4.o-mini) to be used by the agent.\n\nAI Agent - Summarize: Sends the cleaned text to OpenAI with a specific prompt: \"Summarize this article in English in ONE comprehensive paragraph... Focus on Key facts about Brookline... Real estate relevance... No marketing language.\"\n\nCheck if AI succeeded: Verifies that the AI actually returned a text string.",
+        "height": 1072,
+        "width": 528
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -304,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "3afc47dd-975c-4b53-9834-bb4ded33f380",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "Output\nCode - Prepare for Sheets: Formats the final data object, mapping the originalTitle, the AI's output (summary), and the cleanedUrl.\n\nGoogle Sheets: Appends the final summary and details as a new row in the target Google Sheet (Sheet1).",
+        "height": 1072,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        288,
+        -688
+      ],
+      "typeVersion": 1,
+      "id": "32514078-501c-433e-82d9-35f1d831a350",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=site:bankerandtradesman.com&hl=en-US&gl=US&ceid=US:en",
+        "options": {
+          "ignoreSSL": true
+        }
+      },
+      "id": "5d2207fa-8482-45ba-9d23-87d4e3deb7bd",
+      "name": "RSS Banker & Tradesman",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "position": [
+        -3616,
+        -96
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -112,
+        -112
+      ],
+      "id": "c457a71d-d9c8-4f84-b478-6480c0f60ea8",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o-mini\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are a professional news summarizer for a Boston-area real estate company.\\n\\nSummarize this article in English in ONE comprehensive paragraph (3-5 sentences).\\n\\nFocus on:\\n- Key facts about Brookline, Coolidge Corner, or Chestnut Hill\\n- Real estate relevance (if applicable)\\n- Important local developments or events\\n- Names, dates, and concrete details\\n\\nRequirements:\\n- Clear, professional tone\\n- No marketing language\\n- Only factual information from the article\\n- No preamble like \\\"This article discusses...\\\" or \\\"The article is about...\\\"\\n- Start directly with the content\\n\\nArticle Title: {{ $json.originalTitle }}\\n\\nArticle Content: {{ $json.cleanText }}\\n\\nSummary:\"\n    }\n  ],\n  \"temperature\": 0.3,\n  \"max_tokens\": 500\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        32,
+        48
+      ],
+      "id": "d3a7aaf1-5169-48ff-ae5a-d3feffa382a8",
+      "name": "HTTP Request1",
+      "credentials": {
+        "openAiApi": {
+          "id": "RF4q6UoxxLjn4ozk",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse OpenAI response + Calculate cost + Merge with original data\n\n// Get OpenAI response\nconst openaiResponse = $input.item.json;\n\n// Get original data from Loop (before HTTP Request)\nconst originalData = $('Loop Over Items').item.json;\n\n// Extract summary from OpenAI response\nconst summary = openaiResponse.choices?.[0]?.message?.content || '';\n\n// Extract tokens\nconst promptTokens = openaiResponse.usage?.prompt_tokens || 0;\nconst completionTokens = openaiResponse.usage?.completion_tokens || 0;\n\n// Calculate cost\n// gpt-4o-mini: $0.15 per 1M input tokens, $0.60 per 1M output tokens\nconst inputCost = promptTokens * 0.00000015;\nconst outputCost = completionTokens * 0.0000006;\nconst totalCost = inputCost + outputCost;\n\n// Return merged data\nreturn {\n  summary: summary,\n  cost: totalCost,\n  originalTitle: originalData.originalTitle,\n  originalLink: originalData.originalLink,\n  cleanedUrl: originalData.cleanedUrl\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        64
+      ],
+      "id": "515295d8-1e19-4434-b72c-0b0b4165e5c2",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Boston.com",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Brooklinema.gov",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Brookline.news",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Banker & Tradesman",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Boston.com": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Brooklinema.gov": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS Brookline.news": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Transform date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transform date": {
+      "main": [
+        [
+          {
+            "node": "Filter by date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter by date": {
+      "main": [
+        [
+          {
+            "node": "Sort by date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by date": {
+      "main": [
+        [
+          {
+            "node": "Limit news to x",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit news to x": {
+      "main": [
+        [
+          {
+            "node": "Code - Remove Internal Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Remove Internal Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Read Existing URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Read Existing URLs": {
+      "main": [
+        [
+          {
+            "node": "Code - Filter Existing URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Filter Existing URLs": {
+      "main": [
+        [
+          {
+            "node": "Save Original Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Original Data": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Fetch Article",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Original with HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Fetch Article": {
+      "main": [
+        [
+          {
+            "node": "Check if HTTP succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if HTTP succeeded": {
+      "main": [
+        [
+          {
+            "node": "Merge Original with HTML",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Original with HTML": {
+      "main": [
+        [
+          {
+            "node": "Code - Clean HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Clean HTML": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Prepare for Sheets": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Banker & Tradesman": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Code - Prepare for Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "47da662d-4492-4093-b552-205b6210e2c7",
+  "meta": {
+    "instanceId": "e290a661f97756d3cd995b8b6f9acc023a94d84c8575abe2f26d155343b03416"
+  },
+  "id": "uFq6LcnUZsIQXPYT",
+  "tags": []
+}
